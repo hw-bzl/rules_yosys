@@ -1,0 +1,252 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Providers - rules_yosys</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            html.classList.remove('sidebar-visible');
+            html.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">rules_yosys</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/hw-bzl/rules_yosys" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<p>Public entry point for the rules_yosys providers.</p>
+<h2 id="providers"><a class="header" href="#providers">Providers</a></h2>
+<ul>
+<li><a href="#YosysNetlistInfo">YosysNetlistInfo</a></li>
+<li><a href="#YosysToolchainInfo">YosysToolchainInfo</a></li>
+</ul>
+<p><a id="YosysNetlistInfo"></a></p>
+<h2 id="yosysnetlistinfo"><a class="header" href="#yosysnetlistinfo">YosysNetlistInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysNetlistInfo")
+
+YosysNetlistInfo(<a href="#YosysNetlistInfo-blif">blif</a>, <a href="#YosysNetlistInfo-json">json</a>, <a href="#YosysNetlistInfo-reports">reports</a>, <a href="#YosysNetlistInfo-rtlil">rtlil</a>, <a href="#YosysNetlistInfo-top">top</a>, <a href="#YosysNetlistInfo-verilog">verilog</a>)
+</pre>
+<p>A synthesized netlist, in each format <code>yosys_synth</code> was asked to write.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-blif"></a>blif</td><td style="text-align: left">File or None; the BLIF netlist.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-json"></a>json</td><td style="text-align: left">File or None; the JSON netlist, as <code>nextpnr</code> reads it.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-reports"></a>reports</td><td style="text-align: left">dict[str, File]; what the reporters of <code>yosys_synth</code> wrote, by name.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-rtlil"></a>rtlil</td><td style="text-align: left">File or None; the RTLIL netlist.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-top"></a>top</td><td style="text-align: left">str; the name of the top module.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-verilog"></a>verilog</td><td style="text-align: left">File or None; the Verilog netlist.</td></tr>
+</tbody></table>
+</div>
+<p><a id="YosysToolchainInfo"></a></p>
+<h2 id="yosystoolchaininfo"><a class="header" href="#yosystoolchaininfo">YosysToolchainInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
+
+YosysToolchainInfo(<a href="#YosysToolchainInfo-args">args</a>, <a href="#YosysToolchainInfo-data">data</a>, <a href="#YosysToolchainInfo-env">env</a>, <a href="#YosysToolchainInfo-frontend">frontend</a>, <a href="#YosysToolchainInfo-plugins">plugins</a>, <a href="#YosysToolchainInfo-vhdl_frontend">vhdl_frontend</a>, <a href="#YosysToolchainInfo-yosys">yosys</a>)
+</pre>
+<p>A Yosys toolchain: the <code>yosys</code> executable and how to run it.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-args"></a>args</td><td style="text-align: left">list[str]; extra <code>yosys</code> flags, ahead of the ones a rule adds.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-data"></a>data</td><td style="text-align: left">depset[File]; what <code>yosys</code> reads from next to itself: the <code>share</code> directory and <code>yosys-abc</code>. They have to be inputs of the action, so that they are staged where <code>yosys</code> looks.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-env"></a>env</td><td style="text-align: left">dict[str, str]; extra environment variables for actions.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-frontend"></a>frontend</td><td style="text-align: left">str; the frontend rules read Verilog sources with unless they name one.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-plugins"></a>plugins</td><td style="text-align: left">depset[File]; plugins to load with <code>-m</code>. They have to be inputs of the action.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">str; the frontend rules read VHDL sources with unless they name one. Empty when the toolchain cannot read VHDL.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-yosys"></a>yosys</td><td style="text-align: left">FilesToRunProvider; the <code>yosys</code> executable. Pass it as <code>executable</code> of <code>ctx.actions.run</code> so its runfiles (<code>yosys-abc</code>, the <code>share</code> directory) are staged with it.</td></tr>
+</tbody></table>
+</div>
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="yosys_toolchain.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="settings.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="yosys_toolchain.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="settings.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>

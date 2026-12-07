@@ -1,0 +1,513 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>rules_yosys</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var sidebar = null;
+            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+            }
+            sidebar_toggle.checked = sidebar === 'visible';
+            html.classList.remove('sidebar-visible');
+            html.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">rules_yosys</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                        <a href="https://github.com/hw-bzl/rules_yosys" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="rules_yosys"><a class="header" href="#rules_yosys">rules_yosys</a></h1>
+<p>Bazel rules for <a href="https://yosyshq.net/yosys/">Yosys</a>, synthesizing <code>verilog_library</code> targets from <a href="https://github.com/hw-bzl/rules_verilog">rules_verilog</a> to netlists.</p>
+<p>The public surface is two rules:</p>
+<ul>
+<li><strong><code>yosys_synth</code></strong> reads the sources of a <code>verilog_library</code> or <code>vhdl_library</code> and everything it depends on, runs a synthesis pass on its top module and writes the netlist.</li>
+<li><strong><code>yosys_toolchain</code></strong> binds the <code>yosys</code> executable. One is registered for you, so most users never declare it.</li>
+</ul>
+<h2 id="setup"><a class="header" href="#setup">Setup</a></h2>
+<h3 id="modulebazel"><a class="header" href="#modulebazel">MODULE.bazel</a></h3>
+<pre><code class="language-python">bazel_dep(name = "rules_yosys", version = "0.0.1")
+bazel_dep(name = "rules_verilog", version = "1.4.3")
+</code></pre>
+<p>Nothing needs registering. rules_yosys registers a toolchain with no platform constraints for the <a href="https://registry.bazel.build/modules/yosys"><code>yosys</code> module</a> from the Bazel Central Registry, which is built from source. The first build takes a few minutes.</p>
+<p>To synthesize with another Yosys, see <a href="./toolchains.html">Custom toolchains</a>.</p>
+<h3 id="synthesize-a-design"><a class="header" href="#synthesize-a-design">Synthesize a design</a></h3>
+<pre><code class="language-python"># BUILD.bazel
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+
+verilog_library(
+    name = "counter",
+    srcs = ["counter.v"],
+    top_module = "counter",
+)
+
+yosys_synth(
+    name = "counter_synth",
+    module = ":counter",
+)
+</code></pre>
+<p><code>bazel build //:counter_synth</code> writes <code>counter_synth.json</code>. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_synth</code>.</p>
+<p>A complete, buildable version of this lives in <a href="https://github.com/hw-bzl/rules_yosys/tree/main/examples/simple"><code>examples/simple</code></a>.</p>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="rules"><a class="header" href="#rules">Rules</a></h1>
+<p>Two public rules, both re-exported from <code>//yosys:defs.bzl</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Rule</th><th>Produces</th><th>Consumes</th></tr></thead><tbody>
+<tr><td><code>yosys_synth</code></td><td>netlists and <code>YosysNetlistInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
+<tr><td><code>yosys_toolchain</code></td><td><code>YosysToolchainInfo</code></td><td>the <code>yosys</code> executable</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><a href="./yosys_synth.html"><code>yosys_synth</code></a> writes the netlist as any of JSON, Verilog, RTLIL and BLIF.</li>
+<li><a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> binds the <code>yosys</code> executable, with any extra flags and plugins, to the toolchain type <code>yosys_synth</code> resolves.</li>
+<li><a href="./yosys_info.html">Providers</a> describes <code>YosysNetlistInfo</code>, which rules that take a netlist (place and route, for one) read.</li>
+</ul>
+<p>The synthesis action supports path mapping (<code>--experimental_output_paths=strip</code>).</p>
+<p>Besides the netlists, <code>yosys_synth</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
+<h2 id="frontends"><a class="header" href="#frontends">Frontends</a></h2>
+<p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_synth</code> takes each from its attribute of that name, or from the toolchain when that is empty.</p>
+<div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>
+<tr><td><code>verilog</code> (default)</td><td><code>verilog_defaults</code>, one <code>read_verilog</code> per file</td><td>built into Yosys</td></tr>
+<tr><td><code>slang</code></td><td><code>slang_defaults</code>, one <code>read_slang</code> for the design</td><td>upstream Yosys when built with slang, or the <code>yosys-slang</code> plugin</td></tr>
+<tr><td><code>verific</code></td><td><code>verific -vlog-define</code>, <code>-vlog-incdir</code>, one <code>verific -sv</code> or <code>-vlog2k</code> per file, <code>verific -import</code></td><td>Tabby CAD builds of Yosys</td></tr>
+<tr><td><code>systemverilog</code></td><td><code>systemverilog_defaults</code>, one <code>read_systemverilog</code> for the design</td><td>the Synlig plugin</td></tr>
+</tbody></table>
+</div><div class="table-wrapper"><table><thead><tr><th><code>vhdl_frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>
+<tr><td>none (default)</td><td>a design with VHDL is an error</td><td></td></tr>
+<tr><td><code>ghdl</code></td><td>one <code>ghdl --std=.. --work=&lt;library&gt; &lt;files&gt;.. -e &lt;top&gt;</code></td><td>the ghdl-yosys-plugin</td></tr>
+<tr><td><code>verific</code></td><td>one <code>verific -work &lt;library&gt; -vhdl..</code> per file, <code>verific -import</code></td><td>Tabby CAD builds of Yosys</td></tr>
+</tbody></table>
+</div>
+<p>rules_yosys only spells the commands. The <code>yosys</code> of the toolchain has to have the frontend, compiled in or loaded through <code>plugins</code>. The one registered by default only has <code>verilog</code>, and it is the only one the tests of rules_yosys run. The others are checked by the commands they generate.</p>
+<h2 id="vhdl"><a class="header" href="#vhdl">VHDL</a></h2>
+<p><code>module</code> can be a <code>vhdl_library</code>, and a <code>verilog_library</code> can reach VHDL through <code>vhdl_deps</code>. Either way the VHDL needs a <code>vhdl_frontend</code>. What is given is checked against it during analysis:</p>
+<ul>
+<li>VHDL with no <code>vhdl_frontend</code> on the target or the toolchain is an error.</li>
+<li><code>ghdl</code> reads designs that are VHDL only. One that mixes Verilog and VHDL is an error.</li>
+<li><code>verific</code> reads a mixed design when <code>frontend</code> is <code>verific</code> as well. Any other <code>frontend</code> with it is an error.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<p>Public entry point for <code>yosys_synth</code>.</p>
+<h2 id="rules-1"><a class="header" href="#rules-1">Rules</a></h2>
+<ul>
+<li><a href="yosys_synth.html#yosys_synth">yosys_synth</a></li>
+</ul>
+<p><a id="yosys_synth"></a></p>
+<h2 id="yosys_synth"><a class="header" href="#yosys_synth">yosys_synth</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+
+yosys_synth(<a href="yosys_synth.html#yosys_synth-name">name</a>, <a href="yosys_synth.html#yosys_synth-data">data</a>, <a href="yosys_synth.html#yosys_synth-defines">defines</a>, <a href="yosys_synth.html#yosys_synth-formats">formats</a>, <a href="yosys_synth.html#yosys_synth-frontend">frontend</a>, <a href="yosys_synth.html#yosys_synth-module">module</a>, <a href="yosys_synth.html#yosys_synth-module_top">module_top</a>, <a href="yosys_synth.html#yosys_synth-reports">reports</a>, <a href="yosys_synth.html#yosys_synth-synth_args">synth_args</a>,
+            <a href="yosys_synth.html#yosys_synth-synth_command">synth_command</a>, <a href="yosys_synth.html#yosys_synth-vhdl_frontend">vhdl_frontend</a>)
+</pre>
+<p>Synthesizes a <code>verilog_library</code> or <code>vhdl_library</code> to a netlist with <a href="https://yosyshq.net/yosys/">Yosys</a>.</p>
+<p>The transitive sources of <code>module</code> are read with the <code>frontend</code> (and the
+<code>vhdl_frontend</code>, for VHDL), then
+<code>synth_command</code> is run on its top module and the result is written in each of
+<code>formats</code>.</p>
+<pre><code class="language-python">load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+
+verilog_library(
+    name = "counter",
+    srcs = ["counter.v"],
+    top_module = "counter",
+)
+
+yosys_synth(
+    name = "counter_synth",
+    module = ":counter",
+)
+</code></pre>
+<p><code>bazel build //:counter_synth</code> writes <code>counter_synth.json</code>. The Yosys log is
+only written with <code>--@rules_yosys//yosys/settings:log</code>, to the <code>log</code> output
+group, since it is not the same from one run to the next.</p>
+<p><code>reports</code> runs executables of yours once Yosys is done, each writing one
+report from the log and the netlists:</p>
+<pre><code class="language-python">yosys_synth(
+    name = "counter_synth",
+    module = ":counter",
+    reports = {":cell_report": "cells.txt"},
+)
+</code></pre>
+<p>That writes <code>counter_synth.cells.txt</code>, in the <code>reports</code> output group. A
+reporter is run without arguments and with these environment variables:</p>
+<div class="table-wrapper"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>YOSYS_REPORT</code></td><td>the file to write</td></tr>
+<tr><td><code>YOSYS_LOG</code></td><td>the Yosys log</td></tr>
+<tr><td><code>YOSYS_TOP</code></td><td>the name of the top module</td></tr>
+<tr><td><code>YOSYS_JSON</code>, <code>YOSYS_VERILOG</code>, <code>YOSYS_RTLIL</code>, <code>YOSYS_BLIF</code></td><td>the netlist in that format, for each of <code>formats</code></td></tr>
+</tbody></table>
+</div>
+<p>The log is why reporters exist. It is not the same from one run to the next,
+so it is not an output, but a reporter can read it and keep what is.</p>
+<p>To target a device, name the pass for it, provided the <code>yosys</code> of the
+toolchain has it:</p>
+<pre><code class="language-python">yosys_synth(
+    name = "counter_ice40",
+    module = ":counter",
+    synth_args = ["-dsp"],
+    synth_command = "synth_ice40",
+)
+</code></pre>
+<p><strong>ATTRIBUTES</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="yosys_synth-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-data"></a>data</td><td style="text-align: left">Extra files the sources read at synthesis time, such as a <code>.mem</code> for <code>$readmemh</code>. They are inputs of the action but are not read as Verilog. <code>defines</code> can point at them with <code>$(execpath ...)</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-defines"></a>defines</td><td style="text-align: left">Preprocessor defines, as <code>NAME: VALUE</code>. An empty value defines <code>NAME</code> alone. Values are subject to location expansion against <code>data</code>.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-formats"></a>formats</td><td style="text-align: left">The netlist formats to write, any of <code>json</code> (<code>&lt;name&gt;.json</code>), <code>verilog</code> (<code>&lt;name&gt;.v</code>), <code>rtlil</code> (<code>&lt;name&gt;.il</code>) and <code>blif</code> (<code>&lt;name&gt;.blif</code>).</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>["json"]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-frontend"></a>frontend</td><td style="text-align: left">The frontend that reads the Verilog sources: <code>verilog</code> (<code>read_verilog</code>, built into Yosys), <code>slang</code> (<code>read_slang</code>), <code>verific</code> or <code>systemverilog</code> (<code>read_systemverilog</code>, from the Synlig plugin). All but <code>verilog</code> need a <code>yosys</code> built with them or a toolchain that loads their plugin. Defaults to the <code>frontend</code> of the toolchain.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-module"></a>module</td><td style="text-align: left">The <code>verilog_library</code> or <code>vhdl_library</code> of the top module. Its transitive sources, headers, include paths and data are collected, each library ahead of the ones that depend on it. VHDL anywhere in them needs a <code>vhdl_frontend</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-module_top"></a>module_top</td><td style="text-align: left">The name of the top module. Defaults to the <code>top_module</code> or <code>top_entity</code> of <code>module</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-reports"></a>reports</td><td style="text-align: left">Reporters to run once Yosys is done, as <code>EXECUTABLE: NAME</code>. Each writes the one file <code>&lt;name&gt;.NAME</code> from the log and the netlists; see above for the environment it is run with. The reports are in the <code>reports</code> output group and on <code>YosysNetlistInfo</code>. Whether a report is the same from run to run is up to its reporter.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: Label -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-synth_args"></a>synth_args</td><td style="text-align: left">Extra flags for <code>synth_command</code>, such as <code>-flatten</code>.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-synth_command"></a>synth_command</td><td style="text-align: left">The Yosys synthesis pass to run. It is given <code>-top</code>. The generic <code>synth</code> is in every Yosys; device passes such as <code>synth_ice40</code> or <code>synth_xilinx</code> depend on how the <code>yosys</code> of the toolchain was built.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"synth"</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_synth-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend that reads the VHDL sources: <code>ghdl</code> (the ghdl-yosys-plugin, for designs that are VHDL only) or <code>verific</code> (which reads a mixed design when <code>frontend</code> is <code>verific</code> too). Defaults to the <code>vhdl_frontend</code> of the toolchain. It is an error for the design to have VHDL when neither names one.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<p>Public entry point for <code>yosys_toolchain</code>.</p>
+<h2 id="rules-2"><a class="header" href="#rules-2">Rules</a></h2>
+<ul>
+<li><a href="yosys_toolchain.html#yosys_toolchain">yosys_toolchain</a></li>
+</ul>
+<p><a id="yosys_toolchain"></a></p>
+<h2 id="yosys_toolchain"><a class="header" href="#yosys_toolchain">yosys_toolchain</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_toolchain.bzl", "yosys_toolchain")
+
+yosys_toolchain(<a href="yosys_toolchain.html#yosys_toolchain-name">name</a>, <a href="yosys_toolchain.html#yosys_toolchain-args">args</a>, <a href="yosys_toolchain.html#yosys_toolchain-env">env</a>, <a href="yosys_toolchain.html#yosys_toolchain-frontend">frontend</a>, <a href="yosys_toolchain.html#yosys_toolchain-plugins">plugins</a>, <a href="yosys_toolchain.html#yosys_toolchain-vhdl_frontend">vhdl_frontend</a>, <a href="yosys_toolchain.html#yosys_toolchain-yosys">yosys</a>)
+</pre>
+<p>Declares a Yosys toolchain by binding the <code>yosys</code> executable.</p>
+<p>Anything Bazel can <code>exec</code> that takes the <code>yosys</code> command line works: a build
+from source, a prebuilt binary such as the one in the OSS CAD Suite, a wrapper
+script. The passes available to <code>yosys_synth</code> (<code>synth_ice40</code>, <code>synth_xilinx</code>,
+...) are whatever that executable was built with.</p>
+<p>rules_yosys registers a toolchain for the <code>yosys</code> module from the Bazel
+Central Registry, so declaring one is only needed to synthesize with
+something else.</p>
+<pre><code class="language-python">load("@rules_yosys//yosys:yosys_toolchain.bzl", "yosys_toolchain")
+
+yosys_toolchain(
+    name = "yosys_toolchain_def",
+    yosys = ":my_yosys",
+)
+
+toolchain(
+    name = "yosys_toolchain",
+    toolchain = ":yosys_toolchain_def",
+    toolchain_type = "@rules_yosys//yosys:toolchain_type",
+)
+</code></pre>
+<p><strong>ATTRIBUTES</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="yosys_toolchain-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-args"></a>args</td><td style="text-align: left">Extra <code>yosys</code> flags for every action that resolves this toolchain, such as <code>-x &lt;feature&gt;</code>. They come ahead of the flags a rule adds.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-env"></a>env</td><td style="text-align: left">Extra env vars applied to every action that resolves this toolchain.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-frontend"></a>frontend</td><td style="text-align: left">The frontend rules read Verilog sources with unless they name one. See the <code>frontend</code> of <code>yosys_synth</code> for the choices. Anything but <code>verilog</code> has to be in <code>yosys</code> or in <code>plugins</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"verilog"</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-plugins"></a>plugins</td><td style="text-align: left">Plugins to load into every <code>yosys</code> run, each a file <code>yosys -m</code> takes. A plugin has to be built against the same Yosys as <code>yosys</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend rules read VHDL sources with unless they name one. See the <code>vhdl_frontend</code> of <code>yosys_synth</code> for the choices. It has to be in <code>yosys</code> or in <code>plugins</code>. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-yosys"></a>yosys</td><td style="text-align: left">The <code>yosys</code> executable.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<p>Public entry point for the rules_yosys providers.</p>
+<h2 id="providers"><a class="header" href="#providers">Providers</a></h2>
+<ul>
+<li><a href="yosys_info.html#YosysNetlistInfo">YosysNetlistInfo</a></li>
+<li><a href="yosys_info.html#YosysToolchainInfo">YosysToolchainInfo</a></li>
+</ul>
+<p><a id="YosysNetlistInfo"></a></p>
+<h2 id="yosysnetlistinfo"><a class="header" href="#yosysnetlistinfo">YosysNetlistInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysNetlistInfo")
+
+YosysNetlistInfo(<a href="yosys_info.html#YosysNetlistInfo-blif">blif</a>, <a href="yosys_info.html#YosysNetlistInfo-json">json</a>, <a href="yosys_info.html#YosysNetlistInfo-reports">reports</a>, <a href="yosys_info.html#YosysNetlistInfo-rtlil">rtlil</a>, <a href="yosys_info.html#YosysNetlistInfo-top">top</a>, <a href="yosys_info.html#YosysNetlistInfo-verilog">verilog</a>)
+</pre>
+<p>A synthesized netlist, in each format <code>yosys_synth</code> was asked to write.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-blif"></a>blif</td><td style="text-align: left">File or None; the BLIF netlist.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-json"></a>json</td><td style="text-align: left">File or None; the JSON netlist, as <code>nextpnr</code> reads it.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-reports"></a>reports</td><td style="text-align: left">dict[str, File]; what the reporters of <code>yosys_synth</code> wrote, by name.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-rtlil"></a>rtlil</td><td style="text-align: left">File or None; the RTLIL netlist.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-top"></a>top</td><td style="text-align: left">str; the name of the top module.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-verilog"></a>verilog</td><td style="text-align: left">File or None; the Verilog netlist.</td></tr>
+</tbody></table>
+</div>
+<p><a id="YosysToolchainInfo"></a></p>
+<h2 id="yosystoolchaininfo"><a class="header" href="#yosystoolchaininfo">YosysToolchainInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
+
+YosysToolchainInfo(<a href="yosys_info.html#YosysToolchainInfo-args">args</a>, <a href="yosys_info.html#YosysToolchainInfo-data">data</a>, <a href="yosys_info.html#YosysToolchainInfo-env">env</a>, <a href="yosys_info.html#YosysToolchainInfo-frontend">frontend</a>, <a href="yosys_info.html#YosysToolchainInfo-plugins">plugins</a>, <a href="yosys_info.html#YosysToolchainInfo-vhdl_frontend">vhdl_frontend</a>, <a href="yosys_info.html#YosysToolchainInfo-yosys">yosys</a>)
+</pre>
+<p>A Yosys toolchain: the <code>yosys</code> executable and how to run it.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-args"></a>args</td><td style="text-align: left">list[str]; extra <code>yosys</code> flags, ahead of the ones a rule adds.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-data"></a>data</td><td style="text-align: left">depset[File]; what <code>yosys</code> reads from next to itself: the <code>share</code> directory and <code>yosys-abc</code>. They have to be inputs of the action, so that they are staged where <code>yosys</code> looks.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-env"></a>env</td><td style="text-align: left">dict[str, str]; extra environment variables for actions.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-frontend"></a>frontend</td><td style="text-align: left">str; the frontend rules read Verilog sources with unless they name one.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-plugins"></a>plugins</td><td style="text-align: left">depset[File]; plugins to load with <code>-m</code>. They have to be inputs of the action.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">str; the frontend rules read VHDL sources with unless they name one. Empty when the toolchain cannot read VHDL.</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-yosys"></a>yosys</td><td style="text-align: left">FilesToRunProvider; the <code>yosys</code> executable. Pass it as <code>executable</code> of <code>ctx.actions.run</code> so its runfiles (<code>yosys-abc</code>, the <code>share</code> directory) are staged with it.</td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<h1 id="rules_yosys-settings"><a class="header" href="#rules_yosys-settings">rules_yosys settings</a></h1>
+<h2 id="functions"><a class="header" href="#functions">Functions</a></h2>
+<ul>
+<li><a href="settings.html#log">log</a></li>
+</ul>
+<p><a id="log"></a></p>
+<h2 id="log"><a class="header" href="#log">log</a></h2>
+<pre>
+load("@rules_yosys//yosys/settings:settings.bzl", "log")
+
+log(<a href="settings.html#log-name">name</a>)
+</pre>
+<p>Declare the flag that keeps the Yosys log.</p>
+<p>When enabled, <code>yosys_synth</code> also writes the Yosys log to <code>&lt;name&gt;.log</code> and
+offers it in the <code>log</code> output group:</p>
+<pre><code>bazel build //:counter_synth \
+    --@rules_yosys//yosys/settings:log \
+    --output_groups=+log
+</code></pre>
+<p>Off by default because the log is not the same from one run to the next.
+The footer with the time and memory of the run is left out, but ABC
+reports the time it took in the middle of it. That makes it a poor output
+to cache or to depend on; <code>reports</code> of <code>yosys_synth</code> is the way to keep
+what in it does not change.</p>
+<p><strong>PARAMETERS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Default Value</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="log-name"></a>name</td><td style="text-align: left">name of the generated <code>bool_flag</code>.</td><td style="text-align: left"><code>"log"</code></td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><h1 id="custom-toolchains"><a class="header" href="#custom-toolchains">Custom toolchains</a></h1>
+<p>rules_yosys registers a toolchain of its own, so most users never declare one. Declare your own to synthesize with another build of Yosys, for example a newer release or one with plugins.</p>
+<p>The interface is the <code>yosys</code> executable. <code>yosys_synth</code> calls it with <code>-q</code> and a list of <code>-p &lt;command&gt;</code>. Bind anything that takes those to a <a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> and register it from the root module, where it takes precedence over the one rules_yosys registers.</p>
+<p>A toolchain registered by the root module comes ahead of every other one, whatever the order of its <code>bazel_dep</code> lines. A rule set that ships its own Yosys should tell its consumers to register that toolchain from their root module.</p>
+<h2 id="files-yosys-reads"><a class="header" href="#files-yosys-reads">Files <code>yosys</code> reads</a></h2>
+<p>Yosys reads its <code>share</code> directory and <code>yosys-abc</code> from next to itself, and writes the path of every <code>share</code> file it reads into the netlist. The runfiles of the <code>yosys</code> executable are inputs of every action, so they are staged where <code>yosys</code> is.</p>
+<p>Where "next to itself" is depends on the build of Yosys. The stock one asks the operating system (<code>/proc/self/exe</code> on Linux), which answers with an absolute path on the machine that runs the build, and that path lands in the netlist. The <code>yosys</code> module of the Bazel Central Registry is built to use the path it was invoked with, and to write a file of the <code>share</code> directory as <code>+/&lt;path&gt;</code>, so its netlists do not name where the build ran. A toolchain with another build of Yosys is responsible for the same.</p>
+<p>The sources of a design are written as Bazel passes them. A generated source is under <code>bazel-out/&lt;configuration&gt;/</code>, so a netlist that names one still changes with the configuration unless the build uses <code>--experimental_output_paths=strip</code>.</p>
+<h2 id="flags-and-plugins"><a class="header" href="#flags-and-plugins">Flags and plugins</a></h2>
+<p><code>args</code> are extra <code>yosys</code> flags for every run, placed ahead of the ones a rule adds. <code>plugins</code> are files loaded with <code>-m</code>, such as a frontend or a pass built as a shared library. A plugin has to be built against the same Yosys as the toolchain's <code>yosys</code>.</p>
+<p><code>frontend</code> and <code>vhdl_frontend</code> are the <a href="./rules.html#frontends">frontends</a> every target reads its Verilog and VHDL sources with unless it names one. A toolchain with no <code>vhdl_frontend</code> cannot read VHDL. A toolchain that loads the slang plugin and uses it by default:</p>
+<pre><code class="language-python">yosys_toolchain(
+    name = "yosys_toolchain_def",
+    frontend = "slang",
+    plugins = ["@yosys-slang//src/yosys_plugin:slang.so"],
+    yosys = "@yosys",
+)
+</code></pre>
+<h2 id="example-a-yosys-installed-on-the-host"><a class="header" href="#example-a-yosys-installed-on-the-host">Example: a Yosys installed on the host</a></h2>
+<p>A wrapper that resolves <code>yosys</code> from <code>PATH</code>, for when the actions already run somewhere it is installed (the <a href="https://github.com/YosysHQ/oss-cad-suite-build">OSS CAD Suite</a> in a container image, for one). It is not hermetic: Bazel does not know when that <code>yosys</code> changes.</p>
+<pre><code class="language-sh">#!/bin/sh
+# yosys.sh
+exec yosys "$@"
+</code></pre>
+<pre><code class="language-python"># BUILD.bazel
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_yosys//yosys:yosys_toolchain.bzl", "yosys_toolchain")
+
+sh_binary(
+    name = "yosys",
+    srcs = ["yosys.sh"],
+)
+
+yosys_toolchain(
+    name = "yosys_toolchain_def",
+    yosys = ":yosys",
+)
+
+toolchain(
+    name = "yosys_toolchain",
+    toolchain = ":yosys_toolchain_def",
+    toolchain_type = "@rules_yosys//yosys:toolchain_type",
+)
+</code></pre>
+<pre><code class="language-python"># MODULE.bazel
+register_toolchains("//:yosys_toolchain")
+</code></pre>
+<p>Actions do not inherit the <code>PATH</code> Bazel was started with. If <code>yosys</code> is not where the default one looks, name its absolute path in the wrapper or set <code>env = {"PATH": "..."}</code> on the toolchain.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+    </div>
+    </body>
+</html>
