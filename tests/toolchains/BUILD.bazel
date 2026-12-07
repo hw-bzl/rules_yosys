@@ -1,0 +1,44 @@
+"""The toolchain the tests of this module resolve.
+
+It is the registered `yosys` with a plugin and an extra flag, so every test
+also covers `plugins` and `args` of `yosys_toolchain`. The example module
+covers the toolchain rules_yosys registers for consumers.
+"""
+
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("//yosys:yosys_toolchain.bzl", "yosys_toolchain")
+
+# A plugin with one pass, `synth_plugin`. Its symbols are resolved against the
+# `yosys` that loads it.
+cc_binary(
+    name = "synth_plugin",
+    srcs = ["synth_plugin.cc"],
+    # The Yosys headers need C++20.
+    cxxopts = ["-std=c++20"],
+    linkopts = select({
+        "@platforms//os:macos": ["-undefined dynamic_lookup"],
+        "//conditions:default": [],
+    }),
+    linkshared = True,
+    # Only built for the exec platform, through the toolchain.
+    tags = ["manual"],
+    deps = ["@yosys//:hdrs"],
+)
+
+yosys_toolchain(
+    name = "yosys_plugin",
+    # `tests/synth/toolchain_args.v` only parses with this define.
+    args = [
+        "-D",
+        "FROM_TOOLCHAIN_ARGS",
+    ],
+    plugins = [":synth_plugin"],
+    yosys = "@yosys",
+)
+
+toolchain(
+    name = "yosys_plugin_toolchain",
+    toolchain = ":yosys_plugin",
+    toolchain_type = "//yosys:toolchain_type",
+    visibility = ["//visibility:public"],
+)

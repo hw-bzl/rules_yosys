@@ -1,0 +1,154 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("//yosys:yosys_synth.bzl", "yosys_synth")
+
+verilog_library(
+    name = "counter",
+    srcs = ["counter.v"],
+    top_module = "counter",
+)
+
+yosys_synth(
+    name = "counter_synth",
+    module = ":counter",
+)
+
+yosys_synth(
+    name = "counter_formats",
+    formats = [
+        "blif",
+        "json",
+        "rtlil",
+        "verilog",
+    ],
+    module = ":counter",
+    synth_args = ["-flatten"],
+)
+
+# A device pass in place of the generic `synth`.
+yosys_synth(
+    name = "counter_ice40",
+    module = ":counter",
+    reports = {":cell_reporter": "cells.txt"},
+    synth_args = ["-dsp"],
+    synth_command = "synth_ice40",
+)
+
+# `synth_plugin` is a pass of the plugin `//tests/toolchains` loads.
+yosys_synth(
+    name = "counter_plugin",
+    module = ":counter",
+    synth_command = "synth_plugin",
+)
+
+# Only parses with the define `//tests/toolchains` passes in `args`.
+verilog_library(
+    name = "toolchain_args",
+    srcs = ["toolchain_args.v"],
+    top_module = "toolchain_args",
+)
+
+yosys_synth(
+    name = "toolchain_args_synth",
+    module = ":toolchain_args",
+)
+
+# A SystemVerilog package and a generated header from one library, used by
+# another that also reads a data file and needs a define.
+write_file(
+    name = "widths_svh",
+    out = "include/widths.svh",
+    content = [
+        "`define ADDR_WIDTH 2",
+        "",
+    ],
+)
+
+verilog_library(
+    name = "widths",
+    srcs = ["widths_pkg.sv"],
+    hdrs = [":widths_svh"],
+)
+
+verilog_library(
+    name = "rom",
+    srcs = ["rom.sv"],
+    data = ["rom.mem"],
+    deps = [":widths"],
+)
+
+yosys_synth(
+    name = "rom_synth",
+    data = ["rom.mem"],
+    defines = {
+        "ROM_FILE": "\"$(execpath rom.mem)\"",
+        "WITH_OUTPUT_REG": "",
+    },
+    formats = ["verilog"],
+    module = ":rom",
+    # `rom` names no `top_module`.
+    module_top = "rom",
+)
+
+# Writes what it finds in the log and the netlist it is given.
+sh_binary(
+    name = "cell_reporter",
+    srcs = ["cell_reporter.sh"],
+)
+
+filegroup(
+    name = "counter_ice40_reports",
+    srcs = [":counter_ice40"],
+    output_group = "reports",
+)
+
+# The reporter saw the log, the netlist and the top module.
+sh_test(
+    name = "reports_test",
+    size = "small",
+    srcs = ["reports_test.sh"],
+    args = ["$(rootpath :counter_ice40_reports)"],
+    data = [":counter_ice40_reports"],
+)
+
+# No netlist names where the build ran. Yosys puts the name of every file it
+# reads into the netlist, its own share directory included.
+sh_test(
+    name = "no_host_paths_test",
+    size = "small",
+    srcs = ["no_host_paths_test.sh"],
+    args = [
+        "$(rootpaths :counter_formats)",
+        "$(rootpaths :counter_ice40)",
+        "$(rootpaths :counter_synth)",
+    ],
+    data = [
+        ":counter_formats",
+        ":counter_ice40",
+        ":counter_synth",
+    ],
+)
+
+build_test(
+    name = "synth_test",
+    targets = [
+        ":counter_formats",
+        ":counter_ice40",
+        ":counter_plugin",
+        ":counter_synth",
+        ":rom_synth",
+        ":toolchain_args_synth",
+    ],
+)
+
+# The output register only reaches the netlist if the define did.
+sh_test(
+    name = "rom_netlist_test",
+    size = "small",
+    srcs = ["rom_netlist_test.sh"],
+    args = ["$(rootpath :rom_synth)"],
+    data = [":rom_synth"],
+)

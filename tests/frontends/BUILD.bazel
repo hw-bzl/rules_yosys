@@ -1,0 +1,195 @@
+"""What each frontend is told to do.
+
+Only `verilog` is in the `yosys` the tests run, so the others, and both VHDL
+frontends, are checked by the commands their action would run, without
+running it.
+"""
+
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("@rules_vhdl//vhdl:vhdl_library.bzl", "vhdl_library")
+load("//yosys:yosys_synth.bzl", "yosys_synth")
+load(":frontend_test.bzl", "frontend_commands_test", "frontend_failure_test")
+
+verilog_library(
+    name = "top",
+    srcs = [
+        "pkg.sv",
+        "top.v",
+    ],
+    hdrs = ["defs.vh"],
+    top_module = "top",
+)
+
+_COMMANDS = {
+    "slang": [
+        "slang_defaults -add -D FAST",
+        "slang_defaults -add -D WIDTH=4",
+        "slang_defaults -add -I tests/frontends",
+        "slang_defaults -add -I tests/frontends",
+        "read_slang --top top tests/frontends/pkg.sv tests/frontends/top.v",
+    ],
+    "systemverilog": [
+        "systemverilog_defaults -add -DFAST",
+        "systemverilog_defaults -add -DWIDTH=4",
+        "systemverilog_defaults -add -Itests/frontends",
+        "systemverilog_defaults -add -Itests/frontends",
+        "read_systemverilog --top-module top tests/frontends/pkg.sv tests/frontends/top.v",
+    ],
+    "verific": [
+        "verific -vlog-define FAST",
+        "verific -vlog-define WIDTH=4",
+        "verific -vlog-incdir tests/frontends",
+        "verific -vlog-incdir tests/frontends",
+        "verific -sv tests/frontends/pkg.sv",
+        "verific -vlog2k tests/frontends/top.v",
+        "verific -import top",
+    ],
+    "verilog": [
+        "verilog_defaults -add -DFAST",
+        "verilog_defaults -add -DWIDTH=4",
+        "verilog_defaults -add -Itests/frontends",
+        "verilog_defaults -add -Itests/frontends",
+        "read_verilog -sv tests/frontends/pkg.sv",
+        "read_verilog tests/frontends/top.v",
+    ],
+}
+
+[
+    (
+        yosys_synth(
+            name = "top_{}".format(frontend),
+            defines = {
+                "FAST": "",
+                "WIDTH": "4",
+            },
+            frontend = frontend,
+            module = ":top",
+            # Not every frontend is in the `yosys` of the tests.
+            tags = ["manual"],
+        ),
+        frontend_commands_test(
+            name = "{}_commands_test".format(frontend),
+            commands = commands + ["synth -top top"],
+            target_under_test = ":top_{}".format(frontend),
+        ),
+    )
+    for frontend, commands in _COMMANDS.items()
+]
+
+# VHDL: a top entity in its own library on top of another, and a Verilog
+# module that instantiates VHDL.
+vhdl_library(
+    name = "leaf",
+    srcs = ["leaf.vhd"],
+    library = "leaflib",
+    standard = "2008",
+)
+
+vhdl_library(
+    name = "vtop",
+    srcs = ["vtop.vhd"],
+    standard = "2008",
+    top_entity = "vtop",
+    deps = [":leaf"],
+)
+
+verilog_library(
+    name = "mixed",
+    srcs = ["mixed.v"],
+    top_module = "mixed",
+    vhdl_deps = [":leaf"],
+)
+
+# name -> (module, frontend, vhdl_frontend, the commands expected).
+_VHDL_COMMANDS = {
+    "ghdl": (
+        ":vtop",
+        "",
+        "ghdl",
+        [
+            "ghdl --std=08 --work=leaflib tests/frontends/leaf.vhd --work=vtop tests/frontends/vtop.vhd -e vtop",
+            "synth -top vtop",
+        ],
+    ),
+    "verific_mixed": (
+        ":mixed",
+        "verific",
+        "verific",
+        [
+            "verific -work leaflib -vhdl2008 tests/frontends/leaf.vhd",
+            "verific -vlog2k tests/frontends/mixed.v",
+            "verific -import mixed",
+            "synth -top mixed",
+        ],
+    ),
+    "verific_vhdl": (
+        ":vtop",
+        "",
+        "verific",
+        [
+            "verific -work leaflib -vhdl2008 tests/frontends/leaf.vhd",
+            "verific -work vtop -vhdl2008 tests/frontends/vtop.vhd",
+            "verific -import vtop",
+            "synth -top vtop",
+        ],
+    ),
+}
+
+[
+    (
+        yosys_synth(
+            name = "vhdl_{}".format(name),
+            frontend = frontend,
+            module = module,
+            tags = ["manual"],
+            vhdl_frontend = vhdl_frontend,
+        ),
+        frontend_commands_test(
+            name = "vhdl_{}_commands_test".format(name),
+            commands = commands,
+            target_under_test = ":vhdl_{}".format(name),
+        ),
+    )
+    for name, (module, frontend, vhdl_frontend, commands) in _VHDL_COMMANDS.items()
+]
+
+# name -> (module, frontend, vhdl_frontend, the failure expected).
+_VHDL_FAILURES = {
+    "ghdl_mixed": (
+        ":mixed",
+        "",
+        "ghdl",
+        "the `ghdl` frontend cannot elaborate together",
+    ),
+    # The toolchain of the tests has no VHDL frontend.
+    "no_vhdl_frontend": (
+        ":vtop",
+        "",
+        "",
+        "it has VHDL sources and no VHDL frontend to read them with",
+    ),
+    "verific_vhdl_only_mixed": (
+        ":mixed",
+        "verilog",
+        "verific",
+        "The Verilog frontend is `verilog`",
+    ),
+}
+
+[
+    (
+        yosys_synth(
+            name = "fail_{}".format(name),
+            frontend = frontend,
+            module = module,
+            tags = ["manual"],
+            vhdl_frontend = vhdl_frontend,
+        ),
+        frontend_failure_test(
+            name = "{}_failure_test".format(name),
+            message = message,
+            target_under_test = ":fail_{}".format(name),
+        ),
+    )
+    for name, (module, frontend, vhdl_frontend, message) in _VHDL_FAILURES.items()
+]

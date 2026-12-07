@@ -1,0 +1,19 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+
+verilog_library(
+    name = "counter",
+    srcs = ["counter.v"],
+    top_module = "counter",
+)
+
+yosys_synth(
+    name = "counter_synth",
+    module = ":counter",
+)
+
+build_test(
+    name = "counter_synth_test",
+    targets = [":counter_synth"],
+)

@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  merge_group:
+  pull_request:
+
+env:
+  BAZEL_STARTUP_FLAGS: --bazelrc=${{ github.workspace }}/.github/github.bazelrc
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # No Windows: the `yosys` module the registered toolchain builds does not
+  # support it.
+  test:
+    name: ${{ matrix.os }} / Bazel ${{ matrix.bazel-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        bazel-version: ["8.*", "9.*"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bazel
+        uses: bazel-contrib/setup-bazel@0.14.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+          disk-cache: ${{ github.workflow }}-${{ matrix.os }}-${{ matrix.bazel-version }}
+
+      - name: Build and test
+        env:
+          USE_BAZEL_VERSION: ${{ matrix.bazel-version }}
+        run: bazel ${{ env.BAZEL_STARTUP_FLAGS }} test //...
+
+      - name: Test example module
+        env:
+          USE_BAZEL_VERSION: ${{ matrix.bazel-version }}
+        working-directory: examples/simple
+        run: bazel ${{ env.BAZEL_STARTUP_FLAGS }} test //...
+
+  # The same tests with output paths stripped of their configuration, which
+  # only works while every action supports path mapping.
+  path-mapping:
+    name: Path mapping
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Bazel
+        uses: bazel-contrib/setup-bazel@0.14.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+          disk-cache: ${{ github.workflow }}-path-mapping
+
+      - name: Build and test
+        run: bazel ${{ env.BAZEL_STARTUP_FLAGS }} test --experimental_output_paths=strip //...
+
+  format:
+    name: Format and lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Buildifier, in the image built from `tools/presubmit/Dockerfile`. Run
+      # the same script locally.
+      - name: Presubmit checks
+        run: tools/presubmit/run.sh
+
+  # Single job that every other job feeds into. It succeeds only when all of
+  # them succeeded, so it is the one status check to mark as required in the
+  # branch protection rules; new jobs only need to be added to `needs` here.
+  ci-complete:
+    name: CI complete
+    runs-on: ubuntu-24.04
+    if: always()
+    needs:
+      - test
+      - path-mapping
+      - format
+    steps:
+      - name: Report job results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: echo "${RESULTS}"
+      - name: Fail if any job did not succeed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

@@ -1,0 +1,10 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary")
+
+# Runs Yosys and then the reporters of a `yosys_synth`. See the top of the
+# source for the command line.
+rust_binary(
+    name = "process_wrapper",
+    srcs = ["process_wrapper.rs"],
+    edition = "2021",
+    visibility = ["//yosys:__subpackages__"],
+)

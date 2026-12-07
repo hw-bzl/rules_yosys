@@ -1,0 +1,20 @@
+"""The toolchain rules_yosys registers: `yosys` from the Bazel Central Registry.
+
+It has no platform constraints, so it synthesizes on any execution platform
+that module builds for.
+"""
+
+load("//yosys:yosys_toolchain.bzl", "yosys_toolchain")
+
+package(default_visibility = ["//visibility:public"])
+
+yosys_toolchain(
+    name = "yosys_bcr",
+    yosys = "@yosys",
+)
+
+toolchain(
+    name = "yosys_bcr_toolchain",
+    toolchain = ":yosys_bcr",
+    toolchain_type = "//yosys:toolchain_type",
+)

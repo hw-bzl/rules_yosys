@@ -1,0 +1,17 @@
+"""Downstream example: shows what a consumer's MODULE.bazel looks like."""
+
+module(
+    name = "rules_yosys_example",
+    version = "0.0.0",
+)
+
+# No toolchain needs registering. rules_yosys registers one for the `yosys`
+# module from the Bazel Central Registry, built from source.
+bazel_dep(name = "rules_yosys", version = "0.0.0")
+local_path_override(
+    module_name = "rules_yosys",
+    path = "../..",
+)
+
+bazel_dep(name = "bazel_skylib", version = "1.9.0")
+bazel_dep(name = "rules_verilog", version = "1.4.3")
