@@ -1,0 +1,61 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("//yosys:yosys_design.bzl", "yosys_design")
+load("//yosys:yosys_netlist.bzl", "yosys_netlist")
+
+verilog_library(
+    name = "pads",
+    srcs = ["pads.v"],
+    top_module = "pads",
+)
+
+yosys_design(
+    name = "pads_design",
+    module = ":pads",
+)
+
+yosys_design(
+    name = "pads_hierarchy",
+    flatten = False,
+    module = ":pads",
+)
+
+yosys_design(
+    name = "pads_formats",
+    formats = [
+        "blif",
+        "json",
+        "rtlil",
+        "verilog",
+    ],
+    module = ":pads",
+)
+
+build_test(
+    name = "formats_test",
+    targets = [":pads_formats"],
+)
+
+# The netlist of the same sources, for the designs to differ from.
+yosys_netlist(
+    name = "pads_synth",
+    module = ":pads",
+    synth_command = "synth_ice40",
+)
+
+sh_test(
+    name = "design_test",
+    size = "small",
+    srcs = ["design_test.sh"],
+    args = [
+        "$(rootpath :pads_design)",
+        "$(rootpath :pads_hierarchy)",
+        "$(rootpath :pads_synth)",
+    ],
+    data = [
+        ":pads_design",
+        ":pads_hierarchy",
+        ":pads_synth",
+    ],
+)

@@ -22,7 +22,7 @@ def _frontend_commands_test_impl(ctx):
 
 frontend_commands_test = analysistest.make(
     _frontend_commands_test_impl,
-    doc = "Checks the Yosys commands a `yosys_synth` target runs, up to the one that writes the netlist.",
+    doc = "Checks the Yosys commands a `yosys_netlist` target runs, up to the one that writes the netlist.",
     attrs = {
         "commands": attr.string_list(
             doc = "The expected commands, in order.",
@@ -38,7 +38,7 @@ def _frontend_failure_test_impl(ctx):
 
 frontend_failure_test = analysistest.make(
     _frontend_failure_test_impl,
-    doc = "Checks that a `yosys_synth` target fails analysis with a message.",
+    doc = "Checks that a `yosys_netlist` target fails analysis with a message.",
     attrs = {
         "message": attr.string(
             doc = "Text the failure has to contain.",

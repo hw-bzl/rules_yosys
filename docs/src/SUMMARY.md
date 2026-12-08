@@ -3,7 +3,8 @@
 [Introduction](./index.md)
 
 - [Rules](./rules.md)
-  - [yosys_synth](./yosys_synth.md)
+  - [yosys_netlist](./yosys_netlist.md)
+  - [yosys_design](./yosys_design.md)
   - [yosys_toolchain](./yosys_toolchain.md)
   - [Providers](./yosys_info.md)
 - [Settings](./settings.md)

@@ -26,7 +26,7 @@ yosys_toolchain = rule(
 
 Anything Bazel can `exec` that takes the `yosys` command line works: a build
 from source, a prebuilt binary such as the one in the OSS CAD Suite, a wrapper
-script. The passes available to `yosys_synth` (`synth_ice40`, `synth_xilinx`,
+script. The passes available to `yosys_netlist` (`synth_ice40`, `synth_xilinx`,
 ...) are whatever that executable was built with.
 
 rules_yosys registers a toolchain for the `yosys` module from the Bazel
@@ -56,7 +56,7 @@ toolchain(
             default = {},
         ),
         "frontend": attr.string(
-            doc = "The frontend rules read Verilog sources with unless they name one. See the `frontend` of `yosys_synth` for the choices. Anything but `verilog` has to be in `yosys` or in `plugins`.",
+            doc = "The frontend rules read Verilog sources with unless they name one. See the `frontend` of `yosys_netlist` for the choices. Anything but `verilog` has to be in `yosys` or in `plugins`.",
             default = DEFAULT_FRONTEND,
             values = FRONTENDS,
         ),
@@ -66,7 +66,7 @@ toolchain(
             cfg = "exec",
         ),
         "vhdl_frontend": attr.string(
-            doc = "The frontend rules read VHDL sources with unless they name one. See the `vhdl_frontend` of `yosys_synth` for the choices. It has to be in `yosys` or in `plugins`. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.",
+            doc = "The frontend rules read VHDL sources with unless they name one. See the `vhdl_frontend` of `yosys_netlist` for the choices. It has to be in `yosys` or in `plugins`. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.",
             values = [""] + VHDL_FRONTENDS,
         ),
 

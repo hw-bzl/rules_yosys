@@ -1,11 +1,22 @@
 """Providers exposed by rules_yosys."""
 
+YosysDesignInfo = provider(
+    doc = "An elaborated design, in each format `yosys_design` was asked to write. It is not synthesized: its cells are the word-level ones of Yosys.",
+    fields = {
+        "blif": "File or None; the design as BLIF.",
+        "json": "File or None; the design as JSON.",
+        "rtlil": "File or None; the design as RTLIL.",
+        "top": "str; the name of the top module.",
+        "verilog": "File or None; the design as Verilog.",
+    },
+)
+
 YosysNetlistInfo = provider(
-    doc = "A synthesized netlist, in each format `yosys_synth` was asked to write.",
+    doc = "A synthesized netlist, in each format `yosys_netlist` was asked to write.",
     fields = {
         "blif": "File or None; the BLIF netlist.",
         "json": "File or None; the JSON netlist, as `nextpnr` reads it.",
-        "reports": "dict[str, File]; what the reporters of `yosys_synth` wrote, by name.",
+        "reports": "dict[str, File]; what the reporters of `yosys_netlist` wrote, by name.",
         "rtlil": "File or None; the RTLIL netlist.",
         "top": "str; the name of the top module.",
         "verilog": "File or None; the Verilog netlist.",

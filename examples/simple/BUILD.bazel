@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -8,12 +8,12 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
-    name = "counter_synth",
+yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
 )
 
 build_test(
-    name = "counter_synth_test",
-    targets = [":counter_synth"],
+    name = "counter_netlist_test",
+    targets = [":counter_netlist"],
 )
