@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A reporter for `yosys_synth`: the pass the log says was run, and how many
+# A reporter for `yosys_netlist`: the pass the log says was run, and how many
 # cells the JSON netlist has.
 
 set -euo pipefail

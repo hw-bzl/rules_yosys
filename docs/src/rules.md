@@ -1,23 +1,25 @@
 # Rules
 
-Two public rules, both re-exported from `//yosys:defs.bzl`.
+Three public rules, both re-exported from `//yosys:defs.bzl`.
 
 | Rule | Produces | Consumes |
 |---|---|---|
-| `yosys_synth` | netlists and `YosysNetlistInfo` | a `verilog_library` or `vhdl_library` |
+| `yosys_netlist` | netlists and `YosysNetlistInfo` | a `verilog_library` or `vhdl_library` |
+| `yosys_design` | the elaborated design and `YosysDesignInfo` | a `verilog_library` or `vhdl_library` |
 | `yosys_toolchain` | `YosysToolchainInfo` | the `yosys` executable |
 
-- [`yosys_synth`](./yosys_synth.md) writes the netlist as any of JSON, Verilog, RTLIL and BLIF.
-- [`yosys_toolchain`](./yosys_toolchain.md) binds the `yosys` executable, with any extra flags and plugins, to the toolchain type `yosys_synth` resolves.
-- [Providers](./yosys_info.md) describes `YosysNetlistInfo`, which rules that take a netlist (place and route, for one) read.
+- [`yosys_netlist`](./yosys_netlist.md) writes the netlist as any of JSON, Verilog, RTLIL and BLIF.
+- [`yosys_design`](./yosys_design.md) writes the design as it is before synthesis, in the same formats. It is for checks that compare what the sources say with what synthesis made of it.
+- [`yosys_toolchain`](./yosys_toolchain.md) binds the `yosys` executable, with any extra flags and plugins, to the toolchain type the other two resolve.
+- [Providers](./yosys_info.md) describes `YosysNetlistInfo`, which rules that take a netlist (place and route, for one) read, and `YosysDesignInfo`.
 
-The synthesis action supports path mapping (`--experimental_output_paths=strip`).
+Both actions support path mapping (`--experimental_output_paths=strip`).
 
-Besides the netlists, `yosys_synth` writes the `reports` it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on `YosysNetlistInfo` for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a [setting](./settings.md).
+Besides the netlists, `yosys_netlist` writes the `reports` it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on `YosysNetlistInfo` for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a [setting](./settings.md).
 
 ## Frontends
 
-A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: `frontend` and `vhdl_frontend`. `yosys_synth` takes each from its attribute of that name, or from the toolchain when that is empty.
+A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: `frontend` and `vhdl_frontend`. `yosys_netlist` and `yosys_design` take each from their attribute of that name, or from the toolchain when that is empty.
 
 | `frontend` | Commands | Where it comes from |
 |---|---|---|

@@ -2,9 +2,10 @@
 
 Bazel rules for [Yosys](https://yosyshq.net/yosys/), synthesizing `verilog_library` targets from [rules_verilog](https://github.com/hw-bzl/rules_verilog) to netlists.
 
-The public surface is two rules:
+The public surface is three rules:
 
-- **`yosys_synth`** reads the sources of a `verilog_library` or `vhdl_library` and everything it depends on, runs a synthesis pass on its top module and writes the netlist.
+- **`yosys_netlist`** reads the sources of a `verilog_library` or `vhdl_library` and everything it depends on, runs a synthesis pass on its top module and writes the netlist.
+- **`yosys_design`** reads the same sources and writes the design as it is before synthesis, for checks that compare the two.
 - **`yosys_toolchain`** binds the `yosys` executable. One is registered for you, so most users never declare it.
 
 ## Setup
@@ -25,7 +26,7 @@ To synthesize with another Yosys, see [Custom toolchains](./toolchains.md).
 ```python
 # BUILD.bazel
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -33,12 +34,12 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
-    name = "counter_synth",
+yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
 )
 ```
 
-`bazel build //:counter_synth` writes `counter_synth.json`. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see [Settings](./settings.md). To keep what in it does not change, such as the cell counts, use the `reports` of `yosys_synth`.
+`bazel build //:counter_netlist` writes `counter_netlist.json`. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see [Settings](./settings.md). To keep what in it does not change, such as the cell counts, use the `reports` of `yosys_netlist`.
 
 A complete, buildable version of this lives in [`examples/simple`](https://github.com/hw-bzl/rules_yosys/tree/main/examples/simple).

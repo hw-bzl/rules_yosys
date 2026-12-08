@@ -7,7 +7,7 @@ running it.
 
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
 load("@rules_vhdl//vhdl:vhdl_library.bzl", "vhdl_library")
-load("//yosys:yosys_synth.bzl", "yosys_synth")
+load("//yosys:yosys_netlist.bzl", "yosys_netlist")
 load(":frontend_test.bzl", "frontend_commands_test", "frontend_failure_test")
 
 verilog_library(
@@ -56,7 +56,7 @@ _COMMANDS = {
 
 [
     (
-        yosys_synth(
+        yosys_netlist(
             name = "top_{}".format(frontend),
             defines = {
                 "FAST": "",
@@ -137,7 +137,7 @@ _VHDL_COMMANDS = {
 
 [
     (
-        yosys_synth(
+        yosys_netlist(
             name = "vhdl_{}".format(name),
             frontend = frontend,
             module = module,
@@ -178,7 +178,7 @@ _VHDL_FAILURES = {
 
 [
     (
-        yosys_synth(
+        yosys_netlist(
             name = "fail_{}".format(name),
             frontend = frontend,
             module = module,

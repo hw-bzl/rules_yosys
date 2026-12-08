@@ -17,7 +17,7 @@ bazel_dep(name = "rules_verilog", version = "1.4.3")
 ```python
 # BUILD.bazel
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -25,8 +25,8 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
-    name = "counter_synth",
+yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
 )
 ```

@@ -9,8 +9,9 @@ toolchain_type(name = "toolchain_type")
 
 exports_files([
     "defs.bzl",
+    "yosys_design.bzl",
     "yosys_info.bzl",
-    "yosys_synth.bzl",
+    "yosys_netlist.bzl",
     "yosys_toolchain.bzl",
 ])
 

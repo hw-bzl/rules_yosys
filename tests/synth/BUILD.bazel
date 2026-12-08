@@ -3,7 +3,7 @@ load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("//yosys:yosys_synth.bzl", "yosys_synth")
+load("//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -11,12 +11,12 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
+yosys_netlist(
     name = "counter_synth",
     module = ":counter",
 )
 
-yosys_synth(
+yosys_netlist(
     name = "counter_formats",
     formats = [
         "blif",
@@ -29,7 +29,7 @@ yosys_synth(
 )
 
 # A device pass in place of the generic `synth`.
-yosys_synth(
+yosys_netlist(
     name = "counter_ice40",
     module = ":counter",
     reports = {":cell_reporter": "cells.txt"},
@@ -38,7 +38,7 @@ yosys_synth(
 )
 
 # `synth_plugin` is a pass of the plugin `//tests/toolchains` loads.
-yosys_synth(
+yosys_netlist(
     name = "counter_plugin",
     module = ":counter",
     synth_command = "synth_plugin",
@@ -51,7 +51,7 @@ verilog_library(
     top_module = "toolchain_args",
 )
 
-yosys_synth(
+yosys_netlist(
     name = "toolchain_args_synth",
     module = ":toolchain_args",
 )
@@ -80,7 +80,7 @@ verilog_library(
     deps = [":widths"],
 )
 
-yosys_synth(
+yosys_netlist(
     name = "rom_synth",
     data = ["rom.mem"],
     defines = {

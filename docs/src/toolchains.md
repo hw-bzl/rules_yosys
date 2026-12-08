@@ -2,7 +2,7 @@
 
 rules_yosys registers a toolchain of its own, so most users never declare one. Declare your own to synthesize with another build of Yosys, for example a newer release or one with plugins.
 
-The interface is the `yosys` executable. `yosys_synth` calls it with `-q` and a list of `-p <command>`. Bind anything that takes those to a [`yosys_toolchain`](./yosys_toolchain.md) and register it from the root module, where it takes precedence over the one rules_yosys registers.
+The interface is the `yosys` executable. `yosys_netlist` calls it with `-q` and a list of `-p <command>`. Bind anything that takes those to a [`yosys_toolchain`](./yosys_toolchain.md) and register it from the root module, where it takes precedence over the one rules_yosys registers.
 
 A toolchain registered by the root module comes ahead of every other one, whatever the order of its `bazel_dep` lines. A rule set that ships its own Yosys should tell its consumers to register that toolchain from their root module.
 
