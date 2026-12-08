@@ -169,16 +169,16 @@ load("@rules_yosys//yosys/settings:settings.bzl", "log")
 log(<a href="#log-name">name</a>)
 </pre>
 <p>Declare the flag that keeps the Yosys log.</p>
-<p>When enabled, <code>yosys_synth</code> also writes the Yosys log to <code>&lt;name&gt;.log</code> and
+<p>When enabled, <code>yosys_netlist</code> also writes the Yosys log to <code>&lt;name&gt;.log</code> and
 offers it in the <code>log</code> output group:</p>
-<pre><code>bazel build //:counter_synth \
+<pre><code>bazel build //:counter_netlist \
     --@rules_yosys//yosys/settings:log \
     --output_groups=+log
 </code></pre>
 <p>Off by default because the log is not the same from one run to the next.
 The footer with the time and memory of the run is left out, but ABC
 reports the time it took in the middle of it. That makes it a poor output
-to cache or to depend on; <code>reports</code> of <code>yosys_synth</code> is the way to keep
+to cache or to depend on; <code>reports</code> of <code>yosys_netlist</code> is the way to keep
 what in it does not change.</p>
 <p><strong>PARAMETERS</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Default Value</th></tr></thead><tbody>

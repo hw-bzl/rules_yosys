@@ -157,9 +157,10 @@
                     <main>
                         <h1 id="rules_yosys"><a class="header" href="#rules_yosys">rules_yosys</a></h1>
 <p>Bazel rules for <a href="https://yosyshq.net/yosys/">Yosys</a>, synthesizing <code>verilog_library</code> targets from <a href="https://github.com/hw-bzl/rules_verilog">rules_verilog</a> to netlists.</p>
-<p>The public surface is two rules:</p>
+<p>The public surface is three rules:</p>
 <ul>
-<li><strong><code>yosys_synth</code></strong> reads the sources of a <code>verilog_library</code> or <code>vhdl_library</code> and everything it depends on, runs a synthesis pass on its top module and writes the netlist.</li>
+<li><strong><code>yosys_netlist</code></strong> reads the sources of a <code>verilog_library</code> or <code>vhdl_library</code> and everything it depends on, runs a synthesis pass on its top module and writes the netlist.</li>
+<li><strong><code>yosys_design</code></strong> reads the same sources and writes the design as it is before synthesis, for checks that compare the two.</li>
 <li><strong><code>yosys_toolchain</code></strong> binds the <code>yosys</code> executable. One is registered for you, so most users never declare it.</li>
 </ul>
 <h2 id="setup"><a class="header" href="#setup">Setup</a></h2>
@@ -172,7 +173,7 @@ bazel_dep(name = "rules_verilog", version = "1.4.3")
 <h3 id="synthesize-a-design"><a class="header" href="#synthesize-a-design">Synthesize a design</a></h3>
 <pre><code class="language-python"># BUILD.bazel
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -180,12 +181,12 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
-    name = "counter_synth",
+yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
 )
 </code></pre>
-<p><code>bazel build //:counter_synth</code> writes <code>counter_synth.json</code>. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_synth</code>.</p>
+<p><code>bazel build //:counter_netlist</code> writes <code>counter_netlist.json</code>. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_netlist</code>.</p>
 <p>A complete, buildable version of this lives in <a href="https://github.com/hw-bzl/rules_yosys/tree/main/examples/simple"><code>examples/simple</code></a>.</p>
 
                     </main>

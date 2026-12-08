@@ -156,21 +156,23 @@
                 <div id="content" class="content">
                     <main>
                         <h1 id="rules"><a class="header" href="#rules">Rules</a></h1>
-<p>Two public rules, both re-exported from <code>//yosys:defs.bzl</code>.</p>
+<p>Three public rules, both re-exported from <code>//yosys:defs.bzl</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Rule</th><th>Produces</th><th>Consumes</th></tr></thead><tbody>
-<tr><td><code>yosys_synth</code></td><td>netlists and <code>YosysNetlistInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
+<tr><td><code>yosys_netlist</code></td><td>netlists and <code>YosysNetlistInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
+<tr><td><code>yosys_design</code></td><td>the elaborated design and <code>YosysDesignInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
 <tr><td><code>yosys_toolchain</code></td><td><code>YosysToolchainInfo</code></td><td>the <code>yosys</code> executable</td></tr>
 </tbody></table>
 </div>
 <ul>
-<li><a href="./yosys_synth.html"><code>yosys_synth</code></a> writes the netlist as any of JSON, Verilog, RTLIL and BLIF.</li>
-<li><a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> binds the <code>yosys</code> executable, with any extra flags and plugins, to the toolchain type <code>yosys_synth</code> resolves.</li>
-<li><a href="./yosys_info.html">Providers</a> describes <code>YosysNetlistInfo</code>, which rules that take a netlist (place and route, for one) read.</li>
+<li><a href="./yosys_netlist.html"><code>yosys_netlist</code></a> writes the netlist as any of JSON, Verilog, RTLIL and BLIF.</li>
+<li><a href="./yosys_design.html"><code>yosys_design</code></a> writes the design as it is before synthesis, in the same formats. It is for checks that compare what the sources say with what synthesis made of it.</li>
+<li><a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> binds the <code>yosys</code> executable, with any extra flags and plugins, to the toolchain type the other two resolve.</li>
+<li><a href="./yosys_info.html">Providers</a> describes <code>YosysNetlistInfo</code>, which rules that take a netlist (place and route, for one) read, and <code>YosysDesignInfo</code>.</li>
 </ul>
-<p>The synthesis action supports path mapping (<code>--experimental_output_paths=strip</code>).</p>
-<p>Besides the netlists, <code>yosys_synth</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
+<p>Both actions support path mapping (<code>--experimental_output_paths=strip</code>).</p>
+<p>Besides the netlists, <code>yosys_netlist</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
 <h2 id="frontends"><a class="header" href="#frontends">Frontends</a></h2>
-<p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_synth</code> takes each from its attribute of that name, or from the toolchain when that is empty.</p>
+<p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_netlist</code> and <code>yosys_design</code> take each from their attribute of that name, or from the toolchain when that is empty.</p>
 <div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>
 <tr><td><code>verilog</code> (default)</td><td><code>verilog_defaults</code>, one <code>read_verilog</code> per file</td><td>built into Yosys</td></tr>
 <tr><td><code>slang</code></td><td><code>slang_defaults</code>, one <code>read_slang</code> for the design</td><td>upstream Yosys when built with slang, or the <code>yosys-slang</code> plugin</td></tr>
@@ -200,7 +202,7 @@
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="yosys_synth.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="yosys_netlist.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -214,7 +216,7 @@
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="yosys_synth.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="yosys_netlist.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

@@ -158,9 +158,10 @@
                     <main>
                         <h1 id="rules_yosys"><a class="header" href="#rules_yosys">rules_yosys</a></h1>
 <p>Bazel rules for <a href="https://yosyshq.net/yosys/">Yosys</a>, synthesizing <code>verilog_library</code> targets from <a href="https://github.com/hw-bzl/rules_verilog">rules_verilog</a> to netlists.</p>
-<p>The public surface is two rules:</p>
+<p>The public surface is three rules:</p>
 <ul>
-<li><strong><code>yosys_synth</code></strong> reads the sources of a <code>verilog_library</code> or <code>vhdl_library</code> and everything it depends on, runs a synthesis pass on its top module and writes the netlist.</li>
+<li><strong><code>yosys_netlist</code></strong> reads the sources of a <code>verilog_library</code> or <code>vhdl_library</code> and everything it depends on, runs a synthesis pass on its top module and writes the netlist.</li>
+<li><strong><code>yosys_design</code></strong> reads the same sources and writes the design as it is before synthesis, for checks that compare the two.</li>
 <li><strong><code>yosys_toolchain</code></strong> binds the <code>yosys</code> executable. One is registered for you, so most users never declare it.</li>
 </ul>
 <h2 id="setup"><a class="header" href="#setup">Setup</a></h2>
@@ -173,7 +174,7 @@ bazel_dep(name = "rules_verilog", version = "1.4.3")
 <h3 id="synthesize-a-design"><a class="header" href="#synthesize-a-design">Synthesize a design</a></h3>
 <pre><code class="language-python"># BUILD.bazel
 load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -181,29 +182,31 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
-    name = "counter_synth",
+yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
 )
 </code></pre>
-<p><code>bazel build //:counter_synth</code> writes <code>counter_synth.json</code>. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_synth</code>.</p>
+<p><code>bazel build //:counter_netlist</code> writes <code>counter_netlist.json</code>. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_netlist</code>.</p>
 <p>A complete, buildable version of this lives in <a href="https://github.com/hw-bzl/rules_yosys/tree/main/examples/simple"><code>examples/simple</code></a>.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="rules"><a class="header" href="#rules">Rules</a></h1>
-<p>Two public rules, both re-exported from <code>//yosys:defs.bzl</code>.</p>
+<p>Three public rules, both re-exported from <code>//yosys:defs.bzl</code>.</p>
 <div class="table-wrapper"><table><thead><tr><th>Rule</th><th>Produces</th><th>Consumes</th></tr></thead><tbody>
-<tr><td><code>yosys_synth</code></td><td>netlists and <code>YosysNetlistInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
+<tr><td><code>yosys_netlist</code></td><td>netlists and <code>YosysNetlistInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
+<tr><td><code>yosys_design</code></td><td>the elaborated design and <code>YosysDesignInfo</code></td><td>a <code>verilog_library</code> or <code>vhdl_library</code></td></tr>
 <tr><td><code>yosys_toolchain</code></td><td><code>YosysToolchainInfo</code></td><td>the <code>yosys</code> executable</td></tr>
 </tbody></table>
 </div>
 <ul>
-<li><a href="./yosys_synth.html"><code>yosys_synth</code></a> writes the netlist as any of JSON, Verilog, RTLIL and BLIF.</li>
-<li><a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> binds the <code>yosys</code> executable, with any extra flags and plugins, to the toolchain type <code>yosys_synth</code> resolves.</li>
-<li><a href="./yosys_info.html">Providers</a> describes <code>YosysNetlistInfo</code>, which rules that take a netlist (place and route, for one) read.</li>
+<li><a href="./yosys_netlist.html"><code>yosys_netlist</code></a> writes the netlist as any of JSON, Verilog, RTLIL and BLIF.</li>
+<li><a href="./yosys_design.html"><code>yosys_design</code></a> writes the design as it is before synthesis, in the same formats. It is for checks that compare what the sources say with what synthesis made of it.</li>
+<li><a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> binds the <code>yosys</code> executable, with any extra flags and plugins, to the toolchain type the other two resolve.</li>
+<li><a href="./yosys_info.html">Providers</a> describes <code>YosysNetlistInfo</code>, which rules that take a netlist (place and route, for one) read, and <code>YosysDesignInfo</code>.</li>
 </ul>
-<p>The synthesis action supports path mapping (<code>--experimental_output_paths=strip</code>).</p>
-<p>Besides the netlists, <code>yosys_synth</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
+<p>Both actions support path mapping (<code>--experimental_output_paths=strip</code>).</p>
+<p>Besides the netlists, <code>yosys_netlist</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
 <h2 id="frontends"><a class="header" href="#frontends">Frontends</a></h2>
-<p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_synth</code> takes each from its attribute of that name, or from the toolchain when that is empty.</p>
+<p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_netlist</code> and <code>yosys_design</code> take each from their attribute of that name, or from the toolchain when that is empty.</p>
 <div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>
 <tr><td><code>verilog</code> (default)</td><td><code>verilog_defaults</code>, one <code>read_verilog</code> per file</td><td>built into Yosys</td></tr>
 <tr><td><code>slang</code></td><td><code>slang_defaults</code>, one <code>read_slang</code> for the design</td><td>upstream Yosys when built with slang, or the <code>yosys-slang</code> plugin</td></tr>
@@ -225,18 +228,18 @@ yosys_synth(
 <li><code>verific</code> reads a mixed design when <code>frontend</code> is <code>verific</code> as well. Any other <code>frontend</code> with it is an error.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
-<p>Public entry point for <code>yosys_synth</code>.</p>
+<p>Public entry point for <code>yosys_netlist</code>.</p>
 <h2 id="rules-1"><a class="header" href="#rules-1">Rules</a></h2>
 <ul>
-<li><a href="yosys_synth.html#yosys_synth">yosys_synth</a></li>
+<li><a href="yosys_netlist.html#yosys_netlist">yosys_netlist</a></li>
 </ul>
-<p><a id="yosys_synth"></a></p>
-<h2 id="yosys_synth"><a class="header" href="#yosys_synth">yosys_synth</a></h2>
+<p><a id="yosys_netlist"></a></p>
+<h2 id="yosys_netlist"><a class="header" href="#yosys_netlist">yosys_netlist</a></h2>
 <pre>
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
-yosys_synth(<a href="yosys_synth.html#yosys_synth-name">name</a>, <a href="yosys_synth.html#yosys_synth-data">data</a>, <a href="yosys_synth.html#yosys_synth-defines">defines</a>, <a href="yosys_synth.html#yosys_synth-formats">formats</a>, <a href="yosys_synth.html#yosys_synth-frontend">frontend</a>, <a href="yosys_synth.html#yosys_synth-module">module</a>, <a href="yosys_synth.html#yosys_synth-module_top">module_top</a>, <a href="yosys_synth.html#yosys_synth-reports">reports</a>, <a href="yosys_synth.html#yosys_synth-synth_args">synth_args</a>,
-            <a href="yosys_synth.html#yosys_synth-synth_command">synth_command</a>, <a href="yosys_synth.html#yosys_synth-vhdl_frontend">vhdl_frontend</a>)
+yosys_netlist(<a href="yosys_netlist.html#yosys_netlist-name">name</a>, <a href="yosys_netlist.html#yosys_netlist-data">data</a>, <a href="yosys_netlist.html#yosys_netlist-defines">defines</a>, <a href="yosys_netlist.html#yosys_netlist-formats">formats</a>, <a href="yosys_netlist.html#yosys_netlist-frontend">frontend</a>, <a href="yosys_netlist.html#yosys_netlist-module">module</a>, <a href="yosys_netlist.html#yosys_netlist-module_top">module_top</a>, <a href="yosys_netlist.html#yosys_netlist-reports">reports</a>, <a href="yosys_netlist.html#yosys_netlist-synth_args">synth_args</a>,
+              <a href="yosys_netlist.html#yosys_netlist-synth_command">synth_command</a>, <a href="yosys_netlist.html#yosys_netlist-vhdl_frontend">vhdl_frontend</a>)
 </pre>
 <p>Synthesizes a <code>verilog_library</code> or <code>vhdl_library</code> to a netlist with <a href="https://yosyshq.net/yosys/">Yosys</a>.</p>
 <p>The transitive sources of <code>module</code> are read with the <code>frontend</code> (and the
@@ -244,7 +247,7 @@ yosys_synth(<a href="yosys_synth.html#yosys_synth-name">name</a>, <a href="yosys
 <code>synth_command</code> is run on its top module and the result is written in each of
 <code>formats</code>.</p>
 <pre><code class="language-python">load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
-load("@rules_yosys//yosys:yosys_synth.bzl", "yosys_synth")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
 verilog_library(
     name = "counter",
@@ -252,23 +255,23 @@ verilog_library(
     top_module = "counter",
 )
 
-yosys_synth(
-    name = "counter_synth",
+yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
 )
 </code></pre>
-<p><code>bazel build //:counter_synth</code> writes <code>counter_synth.json</code>. The Yosys log is
+<p><code>bazel build //:counter_netlist</code> writes <code>counter_netlist.json</code>. The Yosys log is
 only written with <code>--@rules_yosys//yosys/settings:log</code>, to the <code>log</code> output
 group, since it is not the same from one run to the next.</p>
 <p><code>reports</code> runs executables of yours once Yosys is done, each writing one
 report from the log and the netlists:</p>
-<pre><code class="language-python">yosys_synth(
-    name = "counter_synth",
+<pre><code class="language-python">yosys_netlist(
+    name = "counter_netlist",
     module = ":counter",
     reports = {":cell_report": "cells.txt"},
 )
 </code></pre>
-<p>That writes <code>counter_synth.cells.txt</code>, in the <code>reports</code> output group. A
+<p>That writes <code>counter_netlist.cells.txt</code>, in the <code>reports</code> output group. A
 reporter is run without arguments and with these environment variables:</p>
 <div class="table-wrapper"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
 <tr><td><code>YOSYS_REPORT</code></td><td>the file to write</td></tr>
@@ -281,7 +284,7 @@ reporter is run without arguments and with these environment variables:</p>
 so it is not an output, but a reporter can read it and keep what is.</p>
 <p>To target a device, name the pass for it, provided the <code>yosys</code> of the
 toolchain has it:</p>
-<pre><code class="language-python">yosys_synth(
+<pre><code class="language-python">yosys_netlist(
     name = "counter_ice40",
     module = ":counter",
     synth_args = ["-dsp"],
@@ -290,21 +293,72 @@ toolchain has it:</p>
 </code></pre>
 <p><strong>ATTRIBUTES</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
-<tr><td style="text-align: left"><a id="yosys_synth-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-data"></a>data</td><td style="text-align: left">Extra files the sources read at synthesis time, such as a <code>.mem</code> for <code>$readmemh</code>. They are inputs of the action but are not read as Verilog. <code>defines</code> can point at them with <code>$(execpath ...)</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-defines"></a>defines</td><td style="text-align: left">Preprocessor defines, as <code>NAME: VALUE</code>. An empty value defines <code>NAME</code> alone. Values are subject to location expansion against <code>data</code>.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-formats"></a>formats</td><td style="text-align: left">The netlist formats to write, any of <code>json</code> (<code>&lt;name&gt;.json</code>), <code>verilog</code> (<code>&lt;name&gt;.v</code>), <code>rtlil</code> (<code>&lt;name&gt;.il</code>) and <code>blif</code> (<code>&lt;name&gt;.blif</code>).</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>["json"]</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-frontend"></a>frontend</td><td style="text-align: left">The frontend that reads the Verilog sources: <code>verilog</code> (<code>read_verilog</code>, built into Yosys), <code>slang</code> (<code>read_slang</code>), <code>verific</code> or <code>systemverilog</code> (<code>read_systemverilog</code>, from the Synlig plugin). All but <code>verilog</code> need a <code>yosys</code> built with them or a toolchain that loads their plugin. Defaults to the <code>frontend</code> of the toolchain.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-module"></a>module</td><td style="text-align: left">The <code>verilog_library</code> or <code>vhdl_library</code> of the top module. Its transitive sources, headers, include paths and data are collected, each library ahead of the ones that depend on it. VHDL anywhere in them needs a <code>vhdl_frontend</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-module_top"></a>module_top</td><td style="text-align: left">The name of the top module. Defaults to the <code>top_module</code> or <code>top_entity</code> of <code>module</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-reports"></a>reports</td><td style="text-align: left">Reporters to run once Yosys is done, as <code>EXECUTABLE: NAME</code>. Each writes the one file <code>&lt;name&gt;.NAME</code> from the log and the netlists; see above for the environment it is run with. The reports are in the <code>reports</code> output group and on <code>YosysNetlistInfo</code>. Whether a report is the same from run to run is up to its reporter.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: Label -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-synth_args"></a>synth_args</td><td style="text-align: left">Extra flags for <code>synth_command</code>, such as <code>-flatten</code>.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-synth_command"></a>synth_command</td><td style="text-align: left">The Yosys synthesis pass to run. It is given <code>-top</code>. The generic <code>synth</code> is in every Yosys; device passes such as <code>synth_ice40</code> or <code>synth_xilinx</code> depend on how the <code>yosys</code> of the toolchain was built.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"synth"</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_synth-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend that reads the VHDL sources: <code>ghdl</code> (the ghdl-yosys-plugin, for designs that are VHDL only) or <code>verific</code> (which reads a mixed design when <code>frontend</code> is <code>verific</code> too). Defaults to the <code>vhdl_frontend</code> of the toolchain. It is an error for the design to have VHDL when neither names one.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-data"></a>data</td><td style="text-align: left">Extra files the sources read, such as a <code>.mem</code> for <code>$readmemh</code>. They are inputs of the action but are not read as Verilog. <code>defines</code> can point at them with <code>$(execpath ...)</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-defines"></a>defines</td><td style="text-align: left">Preprocessor defines, as <code>NAME: VALUE</code>. An empty value defines <code>NAME</code> alone. Values are subject to location expansion against <code>data</code>.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-formats"></a>formats</td><td style="text-align: left">The netlist formats to write, any of <code>json</code> (<code>&lt;name&gt;.json</code>), <code>verilog</code> (<code>&lt;name&gt;.v</code>), <code>rtlil</code> (<code>&lt;name&gt;.il</code>) and <code>blif</code> (<code>&lt;name&gt;.blif</code>).</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>["json"]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-frontend"></a>frontend</td><td style="text-align: left">The frontend that reads the Verilog sources: <code>verilog</code> (<code>read_verilog</code>, built into Yosys), <code>slang</code> (<code>read_slang</code>), <code>verific</code> or <code>systemverilog</code> (<code>read_systemverilog</code>, from the Synlig plugin). All but <code>verilog</code> need a <code>yosys</code> built with them or a toolchain that loads their plugin. Defaults to the <code>frontend</code> of the toolchain.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-module"></a>module</td><td style="text-align: left">The <code>verilog_library</code> or <code>vhdl_library</code> of the top module. Its transitive sources, headers, include paths and data are collected, each library ahead of the ones that depend on it. VHDL anywhere in them needs a <code>vhdl_frontend</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-module_top"></a>module_top</td><td style="text-align: left">The name of the top module. Defaults to the <code>top_module</code> or <code>top_entity</code> of <code>module</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-reports"></a>reports</td><td style="text-align: left">Reporters to run once Yosys is done, as <code>EXECUTABLE: NAME</code>. Each writes the one file <code>&lt;name&gt;.NAME</code> from the log and the netlists; see above for the environment it is run with. The reports are in the <code>reports</code> output group and on <code>YosysNetlistInfo</code>. Whether a report is the same from run to run is up to its reporter.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: Label -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-synth_args"></a>synth_args</td><td style="text-align: left">Extra flags for <code>synth_command</code>, such as <code>-flatten</code>.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-synth_command"></a>synth_command</td><td style="text-align: left">The Yosys synthesis pass to run. It is given <code>-top</code>. The generic <code>synth</code> is in every Yosys; device passes such as <code>synth_ice40</code> or <code>synth_xilinx</code> depend on how the <code>yosys</code> of the toolchain was built.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"synth"</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend that reads the VHDL sources: <code>ghdl</code> (the ghdl-yosys-plugin, for designs that are VHDL only) or <code>verific</code> (which reads a mixed design when <code>frontend</code> is <code>verific</code> too). Defaults to the <code>vhdl_frontend</code> of the toolchain. It is an error for the design to have VHDL when neither names one.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<p>Public entry point for <code>yosys_design</code>.</p>
+<h2 id="rules-2"><a class="header" href="#rules-2">Rules</a></h2>
+<ul>
+<li><a href="yosys_design.html#yosys_design">yosys_design</a></li>
+</ul>
+<p><a id="yosys_design"></a></p>
+<h2 id="yosys_design"><a class="header" href="#yosys_design">yosys_design</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_design.bzl", "yosys_design")
+
+yosys_design(<a href="yosys_design.html#yosys_design-name">name</a>, <a href="yosys_design.html#yosys_design-data">data</a>, <a href="yosys_design.html#yosys_design-defines">defines</a>, <a href="yosys_design.html#yosys_design-flatten">flatten</a>, <a href="yosys_design.html#yosys_design-formats">formats</a>, <a href="yosys_design.html#yosys_design-frontend">frontend</a>, <a href="yosys_design.html#yosys_design-module">module</a>, <a href="yosys_design.html#yosys_design-module_top">module_top</a>, <a href="yosys_design.html#yosys_design-vhdl_frontend">vhdl_frontend</a>)
+</pre>
+<p>Elaborates a <code>verilog_library</code> or <code>vhdl_library</code> with <a href="https://yosyshq.net/yosys/">Yosys</a>, without synthesizing it.</p>
+<p>The transitive sources of <code>module</code> are read the way <code>yosys_netlist</code> reads them.
+Then the hierarchy under the top module is resolved (<code>hierarchy -top</code>), the
+processes are converted (<code>proc</code>) and, unless <code>flatten</code> is off, the design is
+flattened. The result is written in each of <code>formats</code>.</p>
+<pre><code class="language-python">load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("@rules_yosys//yosys:yosys_design.bzl", "yosys_design")
+
+verilog_library(
+    name = "counter",
+    srcs = ["counter.v"],
+    top_module = "counter",
+)
+
+yosys_design(
+    name = "counter_design",
+    module = ":counter",
+)
+</code></pre>
+<p><code>bazel build //:counter_design</code> writes <code>counter_design.json</code>: the design in
+the word-level cells of Yosys (<code>$add</code>, <code>$mux</code>, <code>$dff</code>, ...) and not those of
+a device. It is for checks that need what the sources say, which synthesis
+rewrites, such as which pins a design can release.</p>
+<p>Read it by the names of ports and of cell types. The names Yosys generates,
+the ones that start with <code>$</code>, and the numbers of the bits change between
+releases of Yosys.</p>
+<p><strong>ATTRIBUTES</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="yosys_design-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-data"></a>data</td><td style="text-align: left">Extra files the sources read, such as a <code>.mem</code> for <code>$readmemh</code>. They are inputs of the action but are not read as Verilog. <code>defines</code> can point at them with <code>$(execpath ...)</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-defines"></a>defines</td><td style="text-align: left">Preprocessor defines, as <code>NAME: VALUE</code>. An empty value defines <code>NAME</code> alone. Values are subject to location expansion against <code>data</code>.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-flatten"></a>flatten</td><td style="text-align: left">Whether to flatten the design into its top module. Off, every module under the top is kept as a module of its own.</td><td style="text-align: left">Boolean</td><td style="text-align: left">optional</td><td style="text-align: left"><code>True</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-formats"></a>formats</td><td style="text-align: left">The formats to write, any of <code>json</code> (<code>&lt;name&gt;.json</code>), <code>verilog</code> (<code>&lt;name&gt;.v</code>), <code>rtlil</code> (<code>&lt;name&gt;.il</code>) and <code>blif</code> (<code>&lt;name&gt;.blif</code>).</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>["json"]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-frontend"></a>frontend</td><td style="text-align: left">The frontend that reads the Verilog sources: <code>verilog</code> (<code>read_verilog</code>, built into Yosys), <code>slang</code> (<code>read_slang</code>), <code>verific</code> or <code>systemverilog</code> (<code>read_systemverilog</code>, from the Synlig plugin). All but <code>verilog</code> need a <code>yosys</code> built with them or a toolchain that loads their plugin. Defaults to the <code>frontend</code> of the toolchain.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-module"></a>module</td><td style="text-align: left">The <code>verilog_library</code> or <code>vhdl_library</code> of the top module. Its transitive sources, headers, include paths and data are collected, each library ahead of the ones that depend on it. VHDL anywhere in them needs a <code>vhdl_frontend</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-module_top"></a>module_top</td><td style="text-align: left">The name of the top module. Defaults to the <code>top_module</code> or <code>top_entity</code> of <code>module</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend that reads the VHDL sources: <code>ghdl</code> (the ghdl-yosys-plugin, for designs that are VHDL only) or <code>verific</code> (which reads a mixed design when <code>frontend</code> is <code>verific</code> too). Defaults to the <code>vhdl_frontend</code> of the toolchain. It is an error for the design to have VHDL when neither names one.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
 <p>Public entry point for <code>yosys_toolchain</code>.</p>
-<h2 id="rules-2"><a class="header" href="#rules-2">Rules</a></h2>
+<h2 id="rules-3"><a class="header" href="#rules-3">Rules</a></h2>
 <ul>
 <li><a href="yosys_toolchain.html#yosys_toolchain">yosys_toolchain</a></li>
 </ul>
@@ -318,7 +372,7 @@ yosys_toolchain(<a href="yosys_toolchain.html#yosys_toolchain-name">name</a>, <a
 <p>Declares a Yosys toolchain by binding the <code>yosys</code> executable.</p>
 <p>Anything Bazel can <code>exec</code> that takes the <code>yosys</code> command line works: a build
 from source, a prebuilt binary such as the one in the OSS CAD Suite, a wrapper
-script. The passes available to <code>yosys_synth</code> (<code>synth_ice40</code>, <code>synth_xilinx</code>,
+script. The passes available to <code>yosys_netlist</code> (<code>synth_ice40</code>, <code>synth_xilinx</code>,
 ...) are whatever that executable was built with.</p>
 <p>rules_yosys registers a toolchain for the <code>yosys</code> module from the Bazel
 Central Registry, so declaring one is only needed to synthesize with
@@ -341,18 +395,36 @@ toolchain(
 <tr><td style="text-align: left"><a id="yosys_toolchain-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-args"></a>args</td><td style="text-align: left">Extra <code>yosys</code> flags for every action that resolves this toolchain, such as <code>-x &lt;feature&gt;</code>. They come ahead of the flags a rule adds.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-env"></a>env</td><td style="text-align: left">Extra env vars applied to every action that resolves this toolchain.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_toolchain-frontend"></a>frontend</td><td style="text-align: left">The frontend rules read Verilog sources with unless they name one. See the <code>frontend</code> of <code>yosys_synth</code> for the choices. Anything but <code>verilog</code> has to be in <code>yosys</code> or in <code>plugins</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"verilog"</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-frontend"></a>frontend</td><td style="text-align: left">The frontend rules read Verilog sources with unless they name one. See the <code>frontend</code> of <code>yosys_netlist</code> for the choices. Anything but <code>verilog</code> has to be in <code>yosys</code> or in <code>plugins</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"verilog"</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-plugins"></a>plugins</td><td style="text-align: left">Plugins to load into every <code>yosys</code> run, each a file <code>yosys -m</code> takes. A plugin has to be built against the same Yosys as <code>yosys</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_toolchain-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend rules read VHDL sources with unless they name one. See the <code>vhdl_frontend</code> of <code>yosys_synth</code> for the choices. It has to be in <code>yosys</code> or in <code>plugins</code>. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend rules read VHDL sources with unless they name one. See the <code>vhdl_frontend</code> of <code>yosys_netlist</code> for the choices. It has to be in <code>yosys</code> or in <code>plugins</code>. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-yosys"></a>yosys</td><td style="text-align: left">The <code>yosys</code> executable.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
 <p>Public entry point for the rules_yosys providers.</p>
 <h2 id="providers"><a class="header" href="#providers">Providers</a></h2>
 <ul>
+<li><a href="yosys_info.html#YosysDesignInfo">YosysDesignInfo</a></li>
 <li><a href="yosys_info.html#YosysNetlistInfo">YosysNetlistInfo</a></li>
 <li><a href="yosys_info.html#YosysToolchainInfo">YosysToolchainInfo</a></li>
 </ul>
+<p><a id="YosysDesignInfo"></a></p>
+<h2 id="yosysdesigninfo"><a class="header" href="#yosysdesigninfo">YosysDesignInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysDesignInfo")
+
+YosysDesignInfo(<a href="yosys_info.html#YosysDesignInfo-blif">blif</a>, <a href="yosys_info.html#YosysDesignInfo-json">json</a>, <a href="yosys_info.html#YosysDesignInfo-rtlil">rtlil</a>, <a href="yosys_info.html#YosysDesignInfo-top">top</a>, <a href="yosys_info.html#YosysDesignInfo-verilog">verilog</a>)
+</pre>
+<p>An elaborated design, in each format <code>yosys_design</code> was asked to write. It is not synthesized: its cells are the word-level ones of Yosys.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-blif"></a>blif</td><td style="text-align: left">File or None; the design as BLIF.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-json"></a>json</td><td style="text-align: left">File or None; the design as JSON.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-rtlil"></a>rtlil</td><td style="text-align: left">File or None; the design as RTLIL.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-top"></a>top</td><td style="text-align: left">str; the name of the top module.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-verilog"></a>verilog</td><td style="text-align: left">File or None; the design as Verilog.</td></tr>
+</tbody></table>
+</div>
 <p><a id="YosysNetlistInfo"></a></p>
 <h2 id="yosysnetlistinfo"><a class="header" href="#yosysnetlistinfo">YosysNetlistInfo</a></h2>
 <pre>
@@ -360,12 +432,12 @@ load("@rules_yosys//yosys:yosys_info.bzl", "YosysNetlistInfo")
 
 YosysNetlistInfo(<a href="yosys_info.html#YosysNetlistInfo-blif">blif</a>, <a href="yosys_info.html#YosysNetlistInfo-json">json</a>, <a href="yosys_info.html#YosysNetlistInfo-reports">reports</a>, <a href="yosys_info.html#YosysNetlistInfo-rtlil">rtlil</a>, <a href="yosys_info.html#YosysNetlistInfo-top">top</a>, <a href="yosys_info.html#YosysNetlistInfo-verilog">verilog</a>)
 </pre>
-<p>A synthesized netlist, in each format <code>yosys_synth</code> was asked to write.</p>
+<p>A synthesized netlist, in each format <code>yosys_netlist</code> was asked to write.</p>
 <p><strong>FIELDS</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-blif"></a>blif</td><td style="text-align: left">File or None; the BLIF netlist.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-json"></a>json</td><td style="text-align: left">File or None; the JSON netlist, as <code>nextpnr</code> reads it.</td></tr>
-<tr><td style="text-align: left"><a id="YosysNetlistInfo-reports"></a>reports</td><td style="text-align: left">dict[str, File]; what the reporters of <code>yosys_synth</code> wrote, by name.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-reports"></a>reports</td><td style="text-align: left">dict[str, File]; what the reporters of <code>yosys_netlist</code> wrote, by name.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-rtlil"></a>rtlil</td><td style="text-align: left">File or None; the RTLIL netlist.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-top"></a>top</td><td style="text-align: left">str; the name of the top module.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-verilog"></a>verilog</td><td style="text-align: left">File or None; the Verilog netlist.</td></tr>
@@ -403,16 +475,16 @@ load("@rules_yosys//yosys/settings:settings.bzl", "log")
 log(<a href="settings.html#log-name">name</a>)
 </pre>
 <p>Declare the flag that keeps the Yosys log.</p>
-<p>When enabled, <code>yosys_synth</code> also writes the Yosys log to <code>&lt;name&gt;.log</code> and
+<p>When enabled, <code>yosys_netlist</code> also writes the Yosys log to <code>&lt;name&gt;.log</code> and
 offers it in the <code>log</code> output group:</p>
-<pre><code>bazel build //:counter_synth \
+<pre><code>bazel build //:counter_netlist \
     --@rules_yosys//yosys/settings:log \
     --output_groups=+log
 </code></pre>
 <p>Off by default because the log is not the same from one run to the next.
 The footer with the time and memory of the run is left out, but ABC
 reports the time it took in the middle of it. That makes it a poor output
-to cache or to depend on; <code>reports</code> of <code>yosys_synth</code> is the way to keep
+to cache or to depend on; <code>reports</code> of <code>yosys_netlist</code> is the way to keep
 what in it does not change.</p>
 <p><strong>PARAMETERS</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Default Value</th></tr></thead><tbody>
@@ -420,7 +492,7 @@ what in it does not change.</p>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><h1 id="custom-toolchains"><a class="header" href="#custom-toolchains">Custom toolchains</a></h1>
 <p>rules_yosys registers a toolchain of its own, so most users never declare one. Declare your own to synthesize with another build of Yosys, for example a newer release or one with plugins.</p>
-<p>The interface is the <code>yosys</code> executable. <code>yosys_synth</code> calls it with <code>-q</code> and a list of <code>-p &lt;command&gt;</code>. Bind anything that takes those to a <a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> and register it from the root module, where it takes precedence over the one rules_yosys registers.</p>
+<p>The interface is the <code>yosys</code> executable. <code>yosys_netlist</code> calls it with <code>-q</code> and a list of <code>-p &lt;command&gt;</code>. Bind anything that takes those to a <a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> and register it from the root module, where it takes precedence over the one rules_yosys registers.</p>
 <p>A toolchain registered by the root module comes ahead of every other one, whatever the order of its <code>bazel_dep</code> lines. A rule set that ships its own Yosys should tell its consumers to register that toolchain from their root module.</p>
 <h2 id="files-yosys-reads"><a class="header" href="#files-yosys-reads">Files <code>yosys</code> reads</a></h2>
 <p>Yosys reads its <code>share</code> directory and <code>yosys-abc</code> from next to itself, and writes the path of every <code>share</code> file it reads into the netlist. The runfiles of the <code>yosys</code> executable are inputs of every action, so they are staged where <code>yosys</code> is.</p>

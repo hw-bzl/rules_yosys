@@ -171,7 +171,7 @@ yosys_toolchain(<a href="#yosys_toolchain-name">name</a>, <a href="#yosys_toolch
 <p>Declares a Yosys toolchain by binding the <code>yosys</code> executable.</p>
 <p>Anything Bazel can <code>exec</code> that takes the <code>yosys</code> command line works: a build
 from source, a prebuilt binary such as the one in the OSS CAD Suite, a wrapper
-script. The passes available to <code>yosys_synth</code> (<code>synth_ice40</code>, <code>synth_xilinx</code>,
+script. The passes available to <code>yosys_netlist</code> (<code>synth_ice40</code>, <code>synth_xilinx</code>,
 ...) are whatever that executable was built with.</p>
 <p>rules_yosys registers a toolchain for the <code>yosys</code> module from the Bazel
 Central Registry, so declaring one is only needed to synthesize with
@@ -194,9 +194,9 @@ toolchain(
 <tr><td style="text-align: left"><a id="yosys_toolchain-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-args"></a>args</td><td style="text-align: left">Extra <code>yosys</code> flags for every action that resolves this toolchain, such as <code>-x &lt;feature&gt;</code>. They come ahead of the flags a rule adds.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-env"></a>env</td><td style="text-align: left">Extra env vars applied to every action that resolves this toolchain.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_toolchain-frontend"></a>frontend</td><td style="text-align: left">The frontend rules read Verilog sources with unless they name one. See the <code>frontend</code> of <code>yosys_synth</code> for the choices. Anything but <code>verilog</code> has to be in <code>yosys</code> or in <code>plugins</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"verilog"</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-frontend"></a>frontend</td><td style="text-align: left">The frontend rules read Verilog sources with unless they name one. See the <code>frontend</code> of <code>yosys_netlist</code> for the choices. Anything but <code>verilog</code> has to be in <code>yosys</code> or in <code>plugins</code>.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>"verilog"</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-plugins"></a>plugins</td><td style="text-align: left">Plugins to load into every <code>yosys</code> run, each a file <code>yosys -m</code> takes. A plugin has to be built against the same Yosys as <code>yosys</code>.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
-<tr><td style="text-align: left"><a id="yosys_toolchain-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend rules read VHDL sources with unless they name one. See the <code>vhdl_frontend</code> of <code>yosys_synth</code> for the choices. It has to be in <code>yosys</code> or in <code>plugins</code>. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_toolchain-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend rules read VHDL sources with unless they name one. See the <code>vhdl_frontend</code> of <code>yosys_netlist</code> for the choices. It has to be in <code>yosys</code> or in <code>plugins</code>. Empty, the default, for a toolchain that cannot read VHDL: a design with VHDL is then an error.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_toolchain-yosys"></a>yosys</td><td style="text-align: left">The <code>yosys</code> executable.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">Label</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
 </tbody></table>
 </div>
@@ -204,7 +204,7 @@ toolchain(
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="yosys_synth.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="yosys_design.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
@@ -218,7 +218,7 @@ toolchain(
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="yosys_synth.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="yosys_design.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <i class="fa fa-angle-left"></i>
                     </a>
 

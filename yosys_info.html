@@ -159,9 +159,27 @@
 <p>Public entry point for the rules_yosys providers.</p>
 <h2 id="providers"><a class="header" href="#providers">Providers</a></h2>
 <ul>
+<li><a href="#YosysDesignInfo">YosysDesignInfo</a></li>
 <li><a href="#YosysNetlistInfo">YosysNetlistInfo</a></li>
 <li><a href="#YosysToolchainInfo">YosysToolchainInfo</a></li>
 </ul>
+<p><a id="YosysDesignInfo"></a></p>
+<h2 id="yosysdesigninfo"><a class="header" href="#yosysdesigninfo">YosysDesignInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysDesignInfo")
+
+YosysDesignInfo(<a href="#YosysDesignInfo-blif">blif</a>, <a href="#YosysDesignInfo-json">json</a>, <a href="#YosysDesignInfo-rtlil">rtlil</a>, <a href="#YosysDesignInfo-top">top</a>, <a href="#YosysDesignInfo-verilog">verilog</a>)
+</pre>
+<p>An elaborated design, in each format <code>yosys_design</code> was asked to write. It is not synthesized: its cells are the word-level ones of Yosys.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-blif"></a>blif</td><td style="text-align: left">File or None; the design as BLIF.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-json"></a>json</td><td style="text-align: left">File or None; the design as JSON.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-rtlil"></a>rtlil</td><td style="text-align: left">File or None; the design as RTLIL.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-top"></a>top</td><td style="text-align: left">str; the name of the top module.</td></tr>
+<tr><td style="text-align: left"><a id="YosysDesignInfo-verilog"></a>verilog</td><td style="text-align: left">File or None; the design as Verilog.</td></tr>
+</tbody></table>
+</div>
 <p><a id="YosysNetlistInfo"></a></p>
 <h2 id="yosysnetlistinfo"><a class="header" href="#yosysnetlistinfo">YosysNetlistInfo</a></h2>
 <pre>
@@ -169,12 +187,12 @@ load("@rules_yosys//yosys:yosys_info.bzl", "YosysNetlistInfo")
 
 YosysNetlistInfo(<a href="#YosysNetlistInfo-blif">blif</a>, <a href="#YosysNetlistInfo-json">json</a>, <a href="#YosysNetlistInfo-reports">reports</a>, <a href="#YosysNetlistInfo-rtlil">rtlil</a>, <a href="#YosysNetlistInfo-top">top</a>, <a href="#YosysNetlistInfo-verilog">verilog</a>)
 </pre>
-<p>A synthesized netlist, in each format <code>yosys_synth</code> was asked to write.</p>
+<p>A synthesized netlist, in each format <code>yosys_netlist</code> was asked to write.</p>
 <p><strong>FIELDS</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-blif"></a>blif</td><td style="text-align: left">File or None; the BLIF netlist.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-json"></a>json</td><td style="text-align: left">File or None; the JSON netlist, as <code>nextpnr</code> reads it.</td></tr>
-<tr><td style="text-align: left"><a id="YosysNetlistInfo-reports"></a>reports</td><td style="text-align: left">dict[str, File]; what the reporters of <code>yosys_synth</code> wrote, by name.</td></tr>
+<tr><td style="text-align: left"><a id="YosysNetlistInfo-reports"></a>reports</td><td style="text-align: left">dict[str, File]; what the reporters of <code>yosys_netlist</code> wrote, by name.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-rtlil"></a>rtlil</td><td style="text-align: left">File or None; the RTLIL netlist.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-top"></a>top</td><td style="text-align: left">str; the name of the top module.</td></tr>
 <tr><td style="text-align: left"><a id="YosysNetlistInfo-verilog"></a>verilog</td><td style="text-align: left">File or None; the Verilog netlist.</td></tr>
