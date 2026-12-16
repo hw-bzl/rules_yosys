@@ -165,6 +165,12 @@
 <p>The sources of a design are written as Bazel passes them. A generated source is under <code>bazel-out/&lt;configuration&gt;/</code>, so a netlist that names one still changes with the configuration unless the build uses <code>--experimental_output_paths=strip</code>.</p>
 <h2 id="flags-and-plugins"><a class="header" href="#flags-and-plugins">Flags and plugins</a></h2>
 <p><code>args</code> are extra <code>yosys</code> flags for every run, placed ahead of the ones a rule adds. <code>plugins</code> are files loaded with <code>-m</code>, such as a frontend or a pass built as a shared library. A plugin has to be built against the same Yosys as the toolchain's <code>yosys</code>.</p>
+<p><code>args</code> is also where a toolchain decides what a build prints. <code>yosys_netlist</code> and <code>yosys_design</code> pass <code>-q</code>, which leaves warnings and errors. The toolchain rules_yosys registers adds <code>-w '.*'</code>, so that a warning is not printed either. To see them, register a toolchain without it:</p>
+<pre><code class="language-python">yosys_toolchain(
+    name = "yosys_toolchain_def",
+    yosys = "@yosys",
+)
+</code></pre>
 <p><code>frontend</code> and <code>vhdl_frontend</code> are the <a href="./rules.html#frontends">frontends</a> every target reads its Verilog and VHDL sources with unless it names one. A toolchain with no <code>vhdl_frontend</code> cannot read VHDL. A toolchain that loads the slang plugin and uses it by default:</p>
 <pre><code class="language-python">yosys_toolchain(
     name = "yosys_toolchain_def",

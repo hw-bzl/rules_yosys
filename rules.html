@@ -169,8 +169,11 @@
 <li><a href="./yosys_toolchain.html"><code>yosys_toolchain</code></a> binds the <code>yosys</code> executable, with any extra flags and plugins, to the toolchain type the other two resolve.</li>
 <li><a href="./yosys_info.html">Providers</a> describes <code>YosysNetlistInfo</code>, which rules that take a netlist (place and route, for one) read, and <code>YosysDesignInfo</code>.</li>
 </ul>
-<p>Both actions support path mapping (<code>--experimental_output_paths=strip</code>).</p>
+<p>Both actions support path mapping (<code>--experimental_output_paths=strip</code>), unless the design has defines, on its libraries or on the target. The value of a define can name a file, and it is a string that path mapping cannot rewrite.</p>
+<p>Yosys is held to one thread unless a target sets <code>threads</code>, and the action reserves as many cores as it is given threads. Whether its warnings are printed is up to the <code>args</code> of the <a href="./toolchains.html">toolchain</a>: the one rules_yosys registers keeps them out.</p>
 <p>Besides the netlists, <code>yosys_netlist</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
+<h2 id="defines"><a class="header" href="#defines">Defines</a></h2>
+<p>A <code>verilog_library</code> carries its own <code>defines</code>. They apply to the whole design, since a macro given to Yosys is defined for every file it reads, so it is an error for two libraries to give one name two values. The <code>defines</code> of <code>yosys_netlist</code> and <code>yosys_design</code> are for values chosen per target, and override the ones of the libraries.</p>
 <h2 id="frontends"><a class="header" href="#frontends">Frontends</a></h2>
 <p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_netlist</code> and <code>yosys_design</code> take each from their attribute of that name, or from the toolchain when that is empty.</p>
 <div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>

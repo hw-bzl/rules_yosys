@@ -166,7 +166,7 @@
 <h2 id="setup"><a class="header" href="#setup">Setup</a></h2>
 <h3 id="modulebazel"><a class="header" href="#modulebazel">MODULE.bazel</a></h3>
 <pre><code class="language-python">bazel_dep(name = "rules_yosys", version = "0.0.1")
-bazel_dep(name = "rules_verilog", version = "1.4.3")
+bazel_dep(name = "rules_verilog", version = "1.5.0")
 </code></pre>
 <p>Nothing needs registering. rules_yosys registers a toolchain with no platform constraints for the <a href="https://registry.bazel.build/modules/yosys"><code>yosys</code> module</a> from the Bazel Central Registry, which is built from source. The first build takes a few minutes.</p>
 <p>To synthesize with another Yosys, see <a href="./toolchains.html">Custom toolchains</a>.</p>
@@ -186,7 +186,7 @@ yosys_netlist(
     module = ":counter",
 )
 </code></pre>
-<p><code>bazel build //:counter_netlist</code> writes <code>counter_netlist.json</code>. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_netlist</code>.</p>
+<p><code>bazel build //:counter_netlist</code> writes <code>counter_netlist.json</code>. Yosys errors are printed by the build. Its warnings are not, with the toolchain rules_yosys registers. The full log is not written by default, since it is not the same from one run to the next; see <a href="./settings.html">Settings</a>. To keep what in it does not change, such as the cell counts, use the <code>reports</code> of <code>yosys_netlist</code>.</p>
 <p>A complete, buildable version of this lives in <a href="https://github.com/hw-bzl/rules_yosys/tree/main/examples/simple"><code>examples/simple</code></a>.</p>
 
                     </main>
