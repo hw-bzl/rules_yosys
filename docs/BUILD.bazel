@@ -3,6 +3,7 @@ load("@rules_rust_mdbook//:defs.bzl", "mdbook", "mdbook_server")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
 _DOCS = [
+    "yosys_blackbox",
     "yosys_design",
     "yosys_info",
     "yosys_netlist",

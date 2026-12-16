@@ -13,46 +13,68 @@ def _verilog_read(src):
 def _verilog_include(hdr):
     return "verilog_defaults -add -I" + hdr.dirname
 
+def _verilog_blackbox(src):
+    if src.extension == "sv":
+        return "read_verilog -lib -sv " + src.path
+    return "read_verilog -lib " + src.path
+
+def _add_verilog_defaults(args, hdrs, includes, defines):
+    """Set the defines and the search path of every `read_verilog` after it.
+
+    `read_verilog` has no top-level `-I`, and the top-level `-D` goes through
+    the `read` command that not every build has, so both are set with
+    `verilog_defaults`.
+
+    Args:
+        args: The `Args` to add to.
+        hdrs: depset[File]; the headers.
+        includes: depset[str]; the include search paths.
+        defines: list[str]; `NAME` or `NAME=VALUE`.
+    """
+    args.add_all(defines, before_each = "-p", format_each = "verilog_defaults -add -D%s")
+    args.add_all(includes, before_each = "-p", format_each = "verilog_defaults -add -I%s")
+    args.add_all(hdrs, before_each = "-p", map_each = _verilog_include, uniquify = True)
+
 def _add_verilog(args, srcs, hdrs, includes, defines, top):
     """`read_verilog`, the frontend built into Yosys.
 
-    It has no top-level `-I`, and the top-level `-D` goes through the `read`
-    command that not every build has, so defines and the search path are set
-    with `verilog_defaults` ahead of the reads. Each source is read on its own
-    so it keeps the dialect its extension implies.
+    `add_read_commands` has set its defines and search path by now. Each
+    source is read on its own so it keeps the dialect its extension implies.
 
     Args:
         args: The `Args` to add to.
         srcs: depset[File]; the sources, dependencies first.
-        hdrs: depset[File]; the headers.
-        includes: depset[str]; the include search paths.
-        defines: list[str]; `NAME` or `NAME=VALUE`.
+        hdrs: depset[File]; the headers. Unused, they are set already.
+        includes: depset[str]; the include search paths. Unused as well.
+        defines: list[str]; `NAME` or `NAME=VALUE`. Unused as well.
         top: str; the top module. Unused, the synthesis pass is given it.
     """
-    _ = top  # @unused
-    args.add_all(defines, before_each = "-p", format_each = "verilog_defaults -add -D%s")
-    args.add_all(includes, before_each = "-p", format_each = "verilog_defaults -add -I%s")
-    args.add_all(hdrs, before_each = "-p", map_each = _verilog_include, uniquify = True)
+    _ = (hdrs, includes, defines, top)  # @unused
     args.add_all(srcs, before_each = "-p", map_each = _verilog_read)
 
 def _slang_include(hdr):
     return "slang_defaults -add -I " + hdr.dirname
 
-def _add_slang(args, srcs, hdrs, includes, defines, top):
+def _add_slang(args, srcs, hdrs, includes, defines, top, blackbox_modules = []):
     """`read_slang`, the slang SystemVerilog frontend.
 
     slang elaborates the whole design in one go, so every source is on one
     `read_slang`. Its options are those of the slang driver; `slang_defaults`
-    sets the ones that do not fit on that line.
+    sets the ones that do not fit on that line. That goes for the blackboxes
+    too: they are sources like the others, and slang is told by name which
+    modules to leave empty.
 
     Args:
         args: The `Args` to add to.
-        srcs: depset[File]; the sources, dependencies first.
+        srcs: list[File]; the sources, dependencies first, with the ones of
+            the blackboxes.
         hdrs: depset[File]; the headers.
         includes: depset[str]; the include search paths.
         defines: list[str]; `NAME` or `NAME=VALUE`.
         top: str; the top module.
+        blackbox_modules: list[str]; the names of the blackbox modules.
     """
+    options = "".join([" --blackboxed-module " + _escape(name) for name in blackbox_modules])
     args.add_all(defines, before_each = "-p", format_each = "slang_defaults -add -D %s")
     args.add_all(includes, before_each = "-p", format_each = "slang_defaults -add -I %s")
     args.add_all(hdrs, before_each = "-p", map_each = _slang_include, uniquify = True)
@@ -60,7 +82,7 @@ def _add_slang(args, srcs, hdrs, includes, defines, top):
         "-p",
         srcs,
         join_with = " ",
-        format_joined = "read_slang --top {} %s".format(_escape(top)),
+        format_joined = "read_slang --top {}{} %s".format(_escape(top), options),
     )
 
 def _verific_read(src):
@@ -221,7 +243,20 @@ VHDL_FRONTENDS = sorted(_VHDL_FRONTENDS.keys())
 
 DEFAULT_FRONTEND = "verilog"
 
-def check_frontends(*, frontend, vhdl_frontend, has_verilog, has_vhdl):
+def add_blackbox_commands(args, srcs, hdrs, includes, defines):
+    """Add the `-p` commands that read Verilog sources as blackboxes with `read_verilog -lib`.
+
+    Args:
+        args: The `Args` to add to.
+        srcs: list[File] or depset[File]; the sources, dependencies first.
+        hdrs: depset[File]; the headers.
+        includes: depset[str]; the include search paths.
+        defines: list[str]; `NAME` or `NAME=VALUE`.
+    """
+    _add_verilog_defaults(args, hdrs, includes, defines)
+    args.add_all(srcs, before_each = "-p", map_each = _verilog_blackbox)
+
+def check_frontends(*, frontend, vhdl_frontend, has_verilog, has_vhdl, has_blackboxes = False, has_blackbox_modules = False):
     """Check that the frontends can read the design they are given.
 
     Args:
@@ -229,10 +264,17 @@ def check_frontends(*, frontend, vhdl_frontend, has_verilog, has_vhdl):
         vhdl_frontend: str; one of `VHDL_FRONTENDS`, or empty for none.
         has_verilog: bool; whether the design has Verilog sources.
         has_vhdl: bool; whether the design has VHDL sources.
+        has_blackboxes: bool; whether the design has blackboxes.
+        has_blackbox_modules: bool; whether the blackboxes are named.
 
     Returns:
         str or None; why the design cannot be read, if it cannot.
     """
+    if has_blackboxes and has_verilog:
+        if frontend == "slang" and not has_blackbox_modules:
+            return "the `slang` frontend is told its blackboxes by name, and the libraries in `blackboxes` have no `modules`"
+        if frontend not in ["slang", "verilog"]:
+            return "rules_yosys does not know how the `{}` frontend is given blackboxes".format(frontend)
     if not has_vhdl:
         return None
     if not vhdl_frontend:
@@ -245,7 +287,7 @@ def check_frontends(*, frontend, vhdl_frontend, has_verilog, has_vhdl):
         return "it mixes Verilog and VHDL, which `verific` only elaborates together when it reads both. The Verilog frontend is `{}`".format(frontend)
     return None
 
-def add_read_commands(*, frontend, vhdl_frontend, args, srcs, hdrs, includes, defines, vhdl_libraries, top):
+def add_read_commands(*, frontend, vhdl_frontend, args, srcs, hdrs, includes, defines, vhdl_libraries, top, blackboxes = [], blackbox_modules = []):
     """Add the `-p` commands that read a design to `args`.
 
     Yosys runs each `-p` in the order given, so this goes ahead of whatever
@@ -255,23 +297,40 @@ def add_read_commands(*, frontend, vhdl_frontend, args, srcs, hdrs, includes, de
     `includes`, a string that path mapping cannot rewrite, and again from the
     file, which keeps generated headers reachable when it does.
 
+    `read_verilog -lib` keeps the ports and parameters of the modules of a
+    file, and Yosys can still work out a blackbox it read that way for the
+    parameters of each instance. So the blackboxes are read with it ahead of
+    the design, but for `slang`, which only sees parameters in what it reads
+    itself.
+
     Args:
         frontend: str; one of `FRONTENDS`.
         vhdl_frontend: str; one of `VHDL_FRONTENDS`, or empty for none.
         args: The `Args` to add to.
-        srcs: depset[File]; the Verilog sources, dependencies first.
+        srcs: list[File]; the Verilog sources, dependencies first.
         hdrs: depset[File]; the Verilog headers.
         includes: depset[str]; the Verilog include search paths.
         defines: list[str]; `NAME` or `NAME=VALUE`.
         vhdl_libraries: list[struct(library, standard, srcs)]; the VHDL
             libraries, dependencies first.
         top: str; the top module.
+        blackboxes: list[File]; the Verilog sources to keep only the ports
+            and parameters of, dependencies first.
+        blackbox_modules: list[str]; the names of the modules in them.
     """
+    slang = bool(srcs) and frontend == "slang"
+    preread = [] if slang else blackboxes
+    if preread or (srcs and frontend == "verilog"):
+        _add_verilog_defaults(args, hdrs, includes, defines)
+    args.add_all(preread, before_each = "-p", map_each = _verilog_blackbox)
+
     verific = False
     if vhdl_libraries:
         _VHDL_FRONTENDS[vhdl_frontend](args, vhdl_libraries, top)
         verific = vhdl_frontend == "verific"
-    if srcs:
+    if slang:
+        _add_slang(args, blackboxes + srcs, hdrs, includes, defines, top, blackbox_modules)
+    elif srcs:
         _FRONTENDS[frontend](args, srcs, hdrs, includes, defines, top)
         verific = verific or frontend == "verific"
 

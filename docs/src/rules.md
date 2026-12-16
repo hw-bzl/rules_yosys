@@ -23,6 +23,24 @@ Besides the netlists, `yosys_netlist` writes the `reports` it is given reporters
 
 A `verilog_library` carries its own `defines`. They apply to the whole design, since a macro given to Yosys is defined for every file it reads, so it is an error for two libraries to give one name two values. The `defines` of `yosys_netlist` and `yosys_design` are for values chosen per target, and override the ones of the libraries.
 
+## Blackboxes
+
+A design can instantiate modules it is not to build, such as the primitives of a device. [`yosys_blackbox`](./yosys_blackbox.md) names the `verilog_library` targets that declare them, and the `blackboxes` of `yosys_netlist` and `yosys_design` take it. Yosys keeps the ports and parameters of each module and drops what is inside, so their instances stay in what it writes.
+
+The libraries are ordinary ones. A design lists them in `deps` for the tools that read the models in them, and a file that is under both `module` and `blackboxes` is read once, as a blackbox.
+
+How the blackboxes are read depends on the `frontend`:
+
+| `frontend` | Commands |
+|---|---|
+| `verilog` | one `read_verilog -lib` per file, ahead of the design |
+| `slang` | the files on the `read_slang` of the design, with a `--blackboxed-module` for each of `modules` |
+| `verific`, `systemverilog` | an error |
+
+`slang` only leaves out the modules it is given the name of, so `modules` has to have every one the design instantiates. A name the sources do not declare fails the build: `yosys_blackbox` has a validation action that reads them with `read_verilog` and looks for each one. It cannot tell that a name is missing from `modules`.
+
+`yosys_blackbox` returns `YosysBlackboxInfo`, which a rule of yours can return as well, with the names worked out however suits it.
+
 ## Frontends
 
 A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: `frontend` and `vhdl_frontend`. `yosys_netlist` and `yosys_design` take each from their attribute of that name, or from the toolchain when that is empty.
