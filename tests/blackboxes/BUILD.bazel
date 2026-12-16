@@ -1,0 +1,136 @@
+"""Modules a design instantiates and Yosys does not build."""
+
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("//tests/frontends:frontend_test.bzl", "frontend_commands_test", "frontend_failure_test")
+load("//yosys:yosys_blackbox.bzl", "yosys_blackbox")
+load("//yosys:yosys_design.bzl", "yosys_design")
+load("//yosys:yosys_netlist.bzl", "yosys_netlist")
+
+verilog_library(
+    name = "cells",
+    srcs = ["cells.v"],
+)
+
+# The design depends on the cells as it would for a simulator.
+verilog_library(
+    name = "blinky",
+    srcs = ["blinky.v"],
+    top_module = "blinky",
+    deps = [":cells"],
+)
+
+yosys_blackbox(
+    name = "cells_blackboxes",
+    modules = ["OSC"],
+    deps = [":cells"],
+)
+
+yosys_blackbox(
+    name = "cells_unnamed",
+    deps = [":cells"],
+)
+
+yosys_design(
+    name = "blinky_design",
+    blackboxes = [":cells_blackboxes"],
+    module = ":blinky",
+)
+
+yosys_netlist(
+    name = "blinky_netlist",
+    blackboxes = [":cells_blackboxes"],
+    module = ":blinky",
+    synth_command = "synth_ice40",
+)
+
+sh_test(
+    name = "blackboxes_test",
+    size = "small",
+    srcs = ["blackboxes_test.sh"],
+    args = [
+        "$(rootpath :blinky_design)",
+        "$(rootpath :blinky_netlist)",
+    ],
+    data = [
+        ":blinky_design",
+        ":blinky_netlist",
+    ],
+)
+
+# The blackboxes are read once. `read_verilog -lib` reads them ahead of the
+# design, but for `slang`, which reads them itself and is told their names.
+_COMMANDS = {
+    "slang": [
+        "read_slang --top blinky --blackboxed-module OSC tests/blackboxes/cells.v tests/blackboxes/blinky.v",
+    ],
+    "verilog": [
+        "read_verilog -lib tests/blackboxes/cells.v",
+        "read_verilog tests/blackboxes/blinky.v",
+    ],
+}
+
+[
+    (
+        yosys_netlist(
+            name = "blinky_{}".format(frontend),
+            blackboxes = [":cells_blackboxes"],
+            frontend = frontend,
+            module = ":blinky",
+            # Not every frontend is in the `yosys` of the tests.
+            tags = ["manual"],
+        ),
+        frontend_commands_test(
+            name = "{}_commands_test".format(frontend),
+            commands = commands + ["synth -top blinky"],
+            target_under_test = ":blinky_{}".format(frontend),
+        ),
+    )
+    for frontend, commands in _COMMANDS.items()
+]
+
+# The names are not needed by `read_verilog -lib`.
+yosys_netlist(
+    name = "blinky_unnamed",
+    blackboxes = [":cells_unnamed"],
+    module = ":blinky",
+    tags = ["manual"],
+)
+
+frontend_commands_test(
+    name = "unnamed_commands_test",
+    commands = _COMMANDS["verilog"] + ["synth -top blinky"],
+    target_under_test = ":blinky_unnamed",
+)
+
+# What a frontend cannot be given is an error of the analysis.
+_FAILURES = {
+    "slang_unnamed": (
+        "slang",
+        ":cells_unnamed",
+        "the `slang` frontend is told its blackboxes by name",
+    ),
+    "verific": (
+        "verific",
+        ":cells_blackboxes",
+        "rules_yosys does not know how the `verific` frontend is given blackboxes",
+    ),
+}
+
+[
+    (
+        yosys_netlist(
+            name = "fail_{}".format(name),
+            blackboxes = [blackboxes],
+            frontend = frontend,
+            module = ":blinky",
+            tags = ["manual"],
+        ),
+        frontend_failure_test(
+            name = "{}_failure_test".format(name),
+            message = message,
+            target_under_test = ":fail_{}".format(name),
+        ),
+    )
+    for name, (frontend, blackboxes, message) in _FAILURES.items()
+]

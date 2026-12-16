@@ -4,6 +4,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_verilog//verilog:defs.bzl", "VerilogInfo")
 load("@rules_vhdl//vhdl:defs.bzl", "VhdlInfo")
 load(":frontends.bzl", "FRONTENDS", "VHDL_FRONTENDS", "add_read_commands", "check_frontends")
+load(":providers.bzl", "YosysBlackboxInfo")
 load(":utils.bzl", "TOOLCHAIN_TYPE")
 
 # Format -> (output extension, Yosys backend command).
@@ -44,6 +45,10 @@ _RESOURCE_SETS = {
 
 # The attributes that say which design to read and how.
 DESIGN_ATTRS = {
+    "blackboxes": attr.label_list(
+        doc = "The `yosys_blackbox` targets of the modules the design instantiates that Yosys is not to build, such as the primitives of a device. They stay in what Yosys writes as cells that have no contents. A source file that `module` reaches as well is read as a blackbox only.",
+        providers = [YosysBlackboxInfo],
+    ),
     "data": attr.label_list(
         doc = "Files chosen for this target that `defines` points at with `$(execpath ...)`, such as the image a memory is loaded with. They are inputs of the action but are not read as Verilog. A file the sources always read belongs in the `data` of their library.",
         allow_files = True,
@@ -91,8 +96,10 @@ def _collect_module(ctx):
         ctx: The rule's context object.
 
     Returns:
-        `struct(srcs, hdrs, includes, data, defines, vhdl_defines,
-        vhdl_libraries, top)`. `srcs` is a list of files and the other
+        `struct(srcs, blackboxes, blackbox_modules, hdrs, includes, data,
+        defines, vhdl_defines, vhdl_libraries, top)`. `srcs` and
+        `blackboxes` are lists of files, the first without the files of the
+        second, `blackbox_modules` is a list of names, and the other
         Verilog fields are depsets, but for `defines`, a list of
         `(library, dict)` for each library that has some; `vhdl_defines` is
         the names of the VHDL libraries that have some; `vhdl_libraries` is
@@ -115,11 +122,34 @@ def _collect_module(ctx):
     # reached it.
     verilog = [lib for vhdl_lib in vhdl for lib in vhdl_lib.verilog_deps.to_list()] + verilog
 
+    cells = depset(
+        transitive = [target[YosysBlackboxInfo].libraries for target in ctx.attr.blackboxes],
+        order = "postorder",
+    ).to_list()
+    blackbox_modules = depset(
+        transitive = [target[YosysBlackboxInfo].modules for target in ctx.attr.blackboxes],
+    ).to_list()
+
     # `preorder` keeps the libraries in the order they are listed. The
     # sources are flattened so that a design without Verilog is known to be
     # one.
+    blackboxes = depset(transitive = [lib.srcs for lib in cells], order = "preorder").to_list()
+    srcs = depset(transitive = [lib.srcs for lib in verilog], order = "preorder").to_list()
+
+    # A library the design depends on can be a blackbox too, and Yosys is to
+    # read it once.
+    if blackboxes:
+        seen = {src: True for src in blackboxes}
+        srcs = [src for src in srcs if src not in seen]
+
+    # The headers, search paths, data and defines of a blackbox library are
+    # those of the design.
+    verilog = verilog + cells
+
     return struct(
-        srcs = depset(transitive = [lib.srcs for lib in verilog], order = "preorder").to_list(),
+        srcs = srcs,
+        blackboxes = blackboxes,
+        blackbox_modules = blackbox_modules,
         hdrs = depset(transitive = [lib.hdrs for lib in verilog]),
         includes = depset(transitive = [lib.includes for lib in verilog]),
         data = depset(transitive = [lib.data for lib in verilog + vhdl]),
@@ -165,6 +195,8 @@ def read_design(ctx, kind):
         vhdl_frontend = vhdl_frontend,
         has_verilog = bool(libs.srcs),
         has_vhdl = bool(libs.vhdl_libraries),
+        has_blackboxes = bool(libs.blackboxes),
+        has_blackbox_modules = bool(libs.blackbox_modules),
     )
     if problem:
         fail("{} {}: `{}` cannot be read with the toolchain `{}`: {}.".format(
@@ -238,10 +270,12 @@ def read_design(ctx, kind):
         defines = defines,
         vhdl_libraries = libs.vhdl_libraries,
         top = top,
+        blackboxes = libs.blackboxes,
+        blackbox_modules = libs.blackbox_modules,
     )
 
     inputs = depset(
-        libs.srcs + ctx.files.data,
+        libs.srcs + libs.blackboxes + ctx.files.data,
         # Yosys looks for its share directory and yosys-abc beside itself.
         # As inputs they are staged there, where the runfiles of the
         # executable alone would only put them in its runfiles tree.
