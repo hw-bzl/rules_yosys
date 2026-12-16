@@ -159,10 +159,25 @@
 <p>Public entry point for the rules_yosys providers.</p>
 <h2 id="providers"><a class="header" href="#providers">Providers</a></h2>
 <ul>
+<li><a href="#YosysBlackboxInfo">YosysBlackboxInfo</a></li>
 <li><a href="#YosysDesignInfo">YosysDesignInfo</a></li>
 <li><a href="#YosysNetlistInfo">YosysNetlistInfo</a></li>
 <li><a href="#YosysToolchainInfo">YosysToolchainInfo</a></li>
 </ul>
+<p><a id="YosysBlackboxInfo"></a></p>
+<h2 id="yosysblackboxinfo"><a class="header" href="#yosysblackboxinfo">YosysBlackboxInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysBlackboxInfo")
+
+YosysBlackboxInfo(<a href="#YosysBlackboxInfo-libraries">libraries</a>, <a href="#YosysBlackboxInfo-modules">modules</a>)
+</pre>
+<p>Modules a design can instantiate and Yosys is not to build, such as the primitives of a device. It only says what they are: <code>yosys_netlist</code> and <code>yosys_design</code> work out how the frontend of the design is told.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysBlackboxInfo-libraries"></a>libraries</td><td style="text-align: left">depset[VerilogInfo]; the Verilog libraries that declare the modules, dependencies first.</td></tr>
+<tr><td style="text-align: left"><a id="YosysBlackboxInfo-modules"></a>modules</td><td style="text-align: left">depset[str]; the names of the modules, for the frontends that are told their blackboxes by name. Empty when they are not known.</td></tr>
+</tbody></table>
+</div>
 <p><a id="YosysDesignInfo"></a></p>
 <h2 id="yosysdesigninfo"><a class="header" href="#yosysdesigninfo">YosysDesignInfo</a></h2>
 <pre>

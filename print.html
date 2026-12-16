@@ -208,6 +208,18 @@ yosys_netlist(
 <p>Besides the netlists, <code>yosys_netlist</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
 <h2 id="defines"><a class="header" href="#defines">Defines</a></h2>
 <p>A <code>verilog_library</code> carries its own <code>defines</code>. They apply to the whole design, since a macro given to Yosys is defined for every file it reads, so it is an error for two libraries to give one name two values. The <code>defines</code> of <code>yosys_netlist</code> and <code>yosys_design</code> are for values chosen per target, and override the ones of the libraries.</p>
+<h2 id="blackboxes"><a class="header" href="#blackboxes">Blackboxes</a></h2>
+<p>A design can instantiate modules it is not to build, such as the primitives of a device. <a href="./yosys_blackbox.html"><code>yosys_blackbox</code></a> names the <code>verilog_library</code> targets that declare them, and the <code>blackboxes</code> of <code>yosys_netlist</code> and <code>yosys_design</code> take it. Yosys keeps the ports and parameters of each module and drops what is inside, so their instances stay in what it writes.</p>
+<p>The libraries are ordinary ones. A design lists them in <code>deps</code> for the tools that read the models in them, and a file that is under both <code>module</code> and <code>blackboxes</code> is read once, as a blackbox.</p>
+<p>How the blackboxes are read depends on the <code>frontend</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th></tr></thead><tbody>
+<tr><td><code>verilog</code></td><td>one <code>read_verilog -lib</code> per file, ahead of the design</td></tr>
+<tr><td><code>slang</code></td><td>the files on the <code>read_slang</code> of the design, with a <code>--blackboxed-module</code> for each of <code>modules</code></td></tr>
+<tr><td><code>verific</code>, <code>systemverilog</code></td><td>an error</td></tr>
+</tbody></table>
+</div>
+<p><code>slang</code> only leaves out the modules it is given the name of, so <code>modules</code> has to have every one the design instantiates. A name the sources do not declare fails the build: <code>yosys_blackbox</code> has a validation action that reads them with <code>read_verilog</code> and looks for each one. It cannot tell that a name is missing from <code>modules</code>.</p>
+<p><code>yosys_blackbox</code> returns <code>YosysBlackboxInfo</code>, which a rule of yours can return as well, with the names worked out however suits it.</p>
 <h2 id="frontends"><a class="header" href="#frontends">Frontends</a></h2>
 <p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_netlist</code> and <code>yosys_design</code> take each from their attribute of that name, or from the toolchain when that is empty.</p>
 <div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>
@@ -241,8 +253,8 @@ yosys_netlist(
 <pre>
 load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
 
-yosys_netlist(<a href="yosys_netlist.html#yosys_netlist-name">name</a>, <a href="yosys_netlist.html#yosys_netlist-data">data</a>, <a href="yosys_netlist.html#yosys_netlist-defines">defines</a>, <a href="yosys_netlist.html#yosys_netlist-formats">formats</a>, <a href="yosys_netlist.html#yosys_netlist-frontend">frontend</a>, <a href="yosys_netlist.html#yosys_netlist-module">module</a>, <a href="yosys_netlist.html#yosys_netlist-module_top">module_top</a>, <a href="yosys_netlist.html#yosys_netlist-reports">reports</a>, <a href="yosys_netlist.html#yosys_netlist-synth_args">synth_args</a>,
-              <a href="yosys_netlist.html#yosys_netlist-synth_command">synth_command</a>, <a href="yosys_netlist.html#yosys_netlist-threads">threads</a>, <a href="yosys_netlist.html#yosys_netlist-vhdl_frontend">vhdl_frontend</a>)
+yosys_netlist(<a href="yosys_netlist.html#yosys_netlist-name">name</a>, <a href="yosys_netlist.html#yosys_netlist-data">data</a>, <a href="yosys_netlist.html#yosys_netlist-blackboxes">blackboxes</a>, <a href="yosys_netlist.html#yosys_netlist-defines">defines</a>, <a href="yosys_netlist.html#yosys_netlist-formats">formats</a>, <a href="yosys_netlist.html#yosys_netlist-frontend">frontend</a>, <a href="yosys_netlist.html#yosys_netlist-module">module</a>, <a href="yosys_netlist.html#yosys_netlist-module_top">module_top</a>, <a href="yosys_netlist.html#yosys_netlist-reports">reports</a>,
+              <a href="yosys_netlist.html#yosys_netlist-synth_args">synth_args</a>, <a href="yosys_netlist.html#yosys_netlist-synth_command">synth_command</a>, <a href="yosys_netlist.html#yosys_netlist-threads">threads</a>, <a href="yosys_netlist.html#yosys_netlist-vhdl_frontend">vhdl_frontend</a>)
 </pre>
 <p>Synthesizes a <code>verilog_library</code> or <code>vhdl_library</code> to a netlist with <a href="https://yosyshq.net/yosys/">Yosys</a>.</p>
 <p>The transitive sources of <code>module</code> are read with the <code>frontend</code> (and the
@@ -298,6 +310,7 @@ toolchain has it:</p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
 <tr><td style="text-align: left"><a id="yosys_netlist-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
 <tr><td style="text-align: left"><a id="yosys_netlist-data"></a>data</td><td style="text-align: left">Files chosen for this target that <code>defines</code> points at with <code>$(execpath ...)</code>, such as the image a memory is loaded with. They are inputs of the action but are not read as Verilog. A file the sources always read belongs in the <code>data</code> of their library.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_netlist-blackboxes"></a>blackboxes</td><td style="text-align: left">The <code>yosys_blackbox</code> targets of the modules the design instantiates that Yosys is not to build, such as the primitives of a device. They stay in what Yosys writes as cells that have no contents. A source file that <code>module</code> reaches as well is read as a blackbox only.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_netlist-defines"></a>defines</td><td style="text-align: left">Preprocessor defines, as <code>NAME: VALUE</code>, on top of the <code>defines</code> of the libraries, which they override. An empty value defines <code>NAME</code> alone. Values are subject to location expansion against <code>data</code>.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_netlist-formats"></a>formats</td><td style="text-align: left">The netlist formats to write, any of <code>json</code> (<code>&lt;name&gt;.json</code>), <code>verilog</code> (<code>&lt;name&gt;.v</code>), <code>rtlil</code> (<code>&lt;name&gt;.il</code>) and <code>blif</code> (<code>&lt;name&gt;.blif</code>).</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>["json"]</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_netlist-frontend"></a>frontend</td><td style="text-align: left">The frontend that reads the Verilog sources: <code>verilog</code> (<code>read_verilog</code>, built into Yosys), <code>slang</code> (<code>read_slang</code>), <code>verific</code> or <code>systemverilog</code> (<code>read_systemverilog</code>, from the Synlig plugin). All but <code>verilog</code> need a <code>yosys</code> built with them or a toolchain that loads their plugin. Defaults to the <code>frontend</code> of the toolchain.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
@@ -320,8 +333,8 @@ toolchain has it:</p>
 <pre>
 load("@rules_yosys//yosys:yosys_design.bzl", "yosys_design")
 
-yosys_design(<a href="yosys_design.html#yosys_design-name">name</a>, <a href="yosys_design.html#yosys_design-data">data</a>, <a href="yosys_design.html#yosys_design-defines">defines</a>, <a href="yosys_design.html#yosys_design-flatten">flatten</a>, <a href="yosys_design.html#yosys_design-formats">formats</a>, <a href="yosys_design.html#yosys_design-frontend">frontend</a>, <a href="yosys_design.html#yosys_design-module">module</a>, <a href="yosys_design.html#yosys_design-module_top">module_top</a>, <a href="yosys_design.html#yosys_design-threads">threads</a>,
-             <a href="yosys_design.html#yosys_design-vhdl_frontend">vhdl_frontend</a>)
+yosys_design(<a href="yosys_design.html#yosys_design-name">name</a>, <a href="yosys_design.html#yosys_design-data">data</a>, <a href="yosys_design.html#yosys_design-blackboxes">blackboxes</a>, <a href="yosys_design.html#yosys_design-defines">defines</a>, <a href="yosys_design.html#yosys_design-flatten">flatten</a>, <a href="yosys_design.html#yosys_design-formats">formats</a>, <a href="yosys_design.html#yosys_design-frontend">frontend</a>, <a href="yosys_design.html#yosys_design-module">module</a>, <a href="yosys_design.html#yosys_design-module_top">module_top</a>,
+             <a href="yosys_design.html#yosys_design-threads">threads</a>, <a href="yosys_design.html#yosys_design-vhdl_frontend">vhdl_frontend</a>)
 </pre>
 <p>Elaborates a <code>verilog_library</code> or <code>vhdl_library</code> with <a href="https://yosyshq.net/yosys/">Yosys</a>, without synthesizing it.</p>
 <p>The transitive sources of <code>module</code> are read the way <code>yosys_netlist</code> reads them.
@@ -353,6 +366,7 @@ releases of Yosys.</p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
 <tr><td style="text-align: left"><a id="yosys_design-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
 <tr><td style="text-align: left"><a id="yosys_design-data"></a>data</td><td style="text-align: left">Files chosen for this target that <code>defines</code> points at with <code>$(execpath ...)</code>, such as the image a memory is loaded with. They are inputs of the action but are not read as Verilog. A file the sources always read belongs in the <code>data</code> of their library.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="yosys_design-blackboxes"></a>blackboxes</td><td style="text-align: left">The <code>yosys_blackbox</code> targets of the modules the design instantiates that Yosys is not to build, such as the primitives of a device. They stay in what Yosys writes as cells that have no contents. A source file that <code>module</code> reaches as well is read as a blackbox only.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_design-defines"></a>defines</td><td style="text-align: left">Preprocessor defines, as <code>NAME: VALUE</code>, on top of the <code>defines</code> of the libraries, which they override. An empty value defines <code>NAME</code> alone. Values are subject to location expansion against <code>data</code>.</td><td style="text-align: left"><a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -&gt; String</a></td><td style="text-align: left">optional</td><td style="text-align: left"><code>{}</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_design-flatten"></a>flatten</td><td style="text-align: left">Whether to flatten the design into its top module. Off, every module under the top is kept as a module of its own.</td><td style="text-align: left">Boolean</td><td style="text-align: left">optional</td><td style="text-align: left"><code>True</code></td></tr>
 <tr><td style="text-align: left"><a id="yosys_design-formats"></a>formats</td><td style="text-align: left">The formats to write, any of <code>json</code> (<code>&lt;name&gt;.json</code>), <code>verilog</code> (<code>&lt;name&gt;.v</code>), <code>rtlil</code> (<code>&lt;name&gt;.il</code>) and <code>blif</code> (<code>&lt;name&gt;.blif</code>).</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>["json"]</code></td></tr>
@@ -363,8 +377,64 @@ releases of Yosys.</p>
 <tr><td style="text-align: left"><a id="yosys_design-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">The frontend that reads the VHDL sources: <code>ghdl</code> (the ghdl-yosys-plugin, for designs that are VHDL only) or <code>verific</code> (which reads a mixed design when <code>frontend</code> is <code>verific</code> too). Defaults to the <code>vhdl_frontend</code> of the toolchain. It is an error for the design to have VHDL when neither names one.</td><td style="text-align: left">String</td><td style="text-align: left">optional</td><td style="text-align: left"><code>""</code></td></tr>
 </tbody></table>
 </div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
-<p>Public entry point for <code>yosys_toolchain</code>.</p>
+<p>Public entry point for <code>yosys_blackbox</code>.</p>
 <h2 id="rules-3"><a class="header" href="#rules-3">Rules</a></h2>
+<ul>
+<li><a href="yosys_blackbox.html#yosys_blackbox">yosys_blackbox</a></li>
+</ul>
+<p><a id="yosys_blackbox"></a></p>
+<h2 id="yosys_blackbox"><a class="header" href="#yosys_blackbox">yosys_blackbox</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_blackbox.bzl", "yosys_blackbox")
+
+yosys_blackbox(<a href="yosys_blackbox.html#yosys_blackbox-name">name</a>, <a href="yosys_blackbox.html#yosys_blackbox-deps">deps</a>, <a href="yosys_blackbox.html#yosys_blackbox-modules">modules</a>)
+</pre>
+<p>Names Verilog libraries as modules a design instantiates and Yosys is not to build, such as the primitives of a device.</p>
+<pre><code class="language-python">load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("@rules_yosys//yosys:yosys_blackbox.bzl", "yosys_blackbox")
+load("@rules_yosys//yosys:yosys_netlist.bzl", "yosys_netlist")
+
+verilog_library(
+    name = "cells",
+    srcs = ["cells.v"],
+)
+
+verilog_library(
+    name = "blinky",
+    srcs = ["blinky.v"],
+    top_module = "blinky",
+    deps = [":cells"],
+)
+
+yosys_blackbox(
+    name = "cells_blackboxes",
+    modules = ["OSC"],
+    deps = [":cells"],
+)
+
+yosys_netlist(
+    name = "blinky_netlist",
+    blackboxes = [":cells_blackboxes"],
+    module = ":blinky",
+)
+</code></pre>
+<p>Yosys keeps the ports and parameters of each module and drops what is inside,
+so the instances of <code>OSC</code> are still cells in what it writes. The libraries
+stay ordinary ones: a simulator that reaches <code>cells</code> through <code>deps</code> reads the
+model in it.</p>
+<p>It returns <code>YosysBlackboxInfo</code> for the <code>blackboxes</code> of <code>yosys_netlist</code> and
+<code>yosys_design</code>, which a rule of yours can return too. The only action it has
+is a validation: Yosys reads the sources and fails the build when they do not
+declare one of <code>modules</code>.</p>
+<p><strong>ATTRIBUTES</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Type</th><th style="text-align: left">Mandatory</th><th style="text-align: left">Default</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="yosys_blackbox-name"></a>name</td><td style="text-align: left">A unique name for this target.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels#target-names">Name</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_blackbox-deps"></a>deps</td><td style="text-align: left">The <code>verilog_library</code> targets that declare the modules. Their dependencies are blackboxes as well.</td><td style="text-align: left"><a href="https://bazel.build/concepts/labels">List of labels</a></td><td style="text-align: left">required</td><td style="text-align: left"></td></tr>
+<tr><td style="text-align: left"><a id="yosys_blackbox-modules"></a>modules</td><td style="text-align: left">The names of the modules. The <code>slang</code> frontend is told its blackboxes by name and needs every one that the design instantiates. The <code>verilog</code> frontend does not read them. Each one has to be declared by the sources, which a validation action checks with <code>read_verilog</code>.</td><td style="text-align: left">List of strings</td><td style="text-align: left">optional</td><td style="text-align: left"><code>[]</code></td></tr>
+</tbody></table>
+</div><div style="break-before: page; page-break-before: always;"></div><!-- Generated with Stardoc: http://skydoc.bazel.build -->
+<p>Public entry point for <code>yosys_toolchain</code>.</p>
+<h2 id="rules-4"><a class="header" href="#rules-4">Rules</a></h2>
 <ul>
 <li><a href="yosys_toolchain.html#yosys_toolchain">yosys_toolchain</a></li>
 </ul>
@@ -410,10 +480,25 @@ toolchain(
 <p>Public entry point for the rules_yosys providers.</p>
 <h2 id="providers"><a class="header" href="#providers">Providers</a></h2>
 <ul>
+<li><a href="yosys_info.html#YosysBlackboxInfo">YosysBlackboxInfo</a></li>
 <li><a href="yosys_info.html#YosysDesignInfo">YosysDesignInfo</a></li>
 <li><a href="yosys_info.html#YosysNetlistInfo">YosysNetlistInfo</a></li>
 <li><a href="yosys_info.html#YosysToolchainInfo">YosysToolchainInfo</a></li>
 </ul>
+<p><a id="YosysBlackboxInfo"></a></p>
+<h2 id="yosysblackboxinfo"><a class="header" href="#yosysblackboxinfo">YosysBlackboxInfo</a></h2>
+<pre>
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysBlackboxInfo")
+
+YosysBlackboxInfo(<a href="yosys_info.html#YosysBlackboxInfo-libraries">libraries</a>, <a href="yosys_info.html#YosysBlackboxInfo-modules">modules</a>)
+</pre>
+<p>Modules a design can instantiate and Yosys is not to build, such as the primitives of a device. It only says what they are: <code>yosys_netlist</code> and <code>yosys_design</code> work out how the frontend of the design is told.</p>
+<p><strong>FIELDS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysBlackboxInfo-libraries"></a>libraries</td><td style="text-align: left">depset[VerilogInfo]; the Verilog libraries that declare the modules, dependencies first.</td></tr>
+<tr><td style="text-align: left"><a id="YosysBlackboxInfo-modules"></a>modules</td><td style="text-align: left">depset[str]; the names of the modules, for the frontends that are told their blackboxes by name. Empty when they are not known.</td></tr>
+</tbody></table>
+</div>
 <p><a id="YosysDesignInfo"></a></p>
 <h2 id="yosysdesigninfo"><a class="header" href="#yosysdesigninfo">YosysDesignInfo</a></h2>
 <pre>

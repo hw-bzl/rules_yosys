@@ -174,6 +174,18 @@
 <p>Besides the netlists, <code>yosys_netlist</code> writes the <code>reports</code> it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on <code>YosysNetlistInfo</code> for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a <a href="./settings.html">setting</a>.</p>
 <h2 id="defines"><a class="header" href="#defines">Defines</a></h2>
 <p>A <code>verilog_library</code> carries its own <code>defines</code>. They apply to the whole design, since a macro given to Yosys is defined for every file it reads, so it is an error for two libraries to give one name two values. The <code>defines</code> of <code>yosys_netlist</code> and <code>yosys_design</code> are for values chosen per target, and override the ones of the libraries.</p>
+<h2 id="blackboxes"><a class="header" href="#blackboxes">Blackboxes</a></h2>
+<p>A design can instantiate modules it is not to build, such as the primitives of a device. <a href="./yosys_blackbox.html"><code>yosys_blackbox</code></a> names the <code>verilog_library</code> targets that declare them, and the <code>blackboxes</code> of <code>yosys_netlist</code> and <code>yosys_design</code> take it. Yosys keeps the ports and parameters of each module and drops what is inside, so their instances stay in what it writes.</p>
+<p>The libraries are ordinary ones. A design lists them in <code>deps</code> for the tools that read the models in them, and a file that is under both <code>module</code> and <code>blackboxes</code> is read once, as a blackbox.</p>
+<p>How the blackboxes are read depends on the <code>frontend</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th></tr></thead><tbody>
+<tr><td><code>verilog</code></td><td>one <code>read_verilog -lib</code> per file, ahead of the design</td></tr>
+<tr><td><code>slang</code></td><td>the files on the <code>read_slang</code> of the design, with a <code>--blackboxed-module</code> for each of <code>modules</code></td></tr>
+<tr><td><code>verific</code>, <code>systemverilog</code></td><td>an error</td></tr>
+</tbody></table>
+</div>
+<p><code>slang</code> only leaves out the modules it is given the name of, so <code>modules</code> has to have every one the design instantiates. A name the sources do not declare fails the build: <code>yosys_blackbox</code> has a validation action that reads them with <code>read_verilog</code> and looks for each one. It cannot tell that a name is missing from <code>modules</code>.</p>
+<p><code>yosys_blackbox</code> returns <code>YosysBlackboxInfo</code>, which a rule of yours can return as well, with the names worked out however suits it.</p>
 <h2 id="frontends"><a class="header" href="#frontends">Frontends</a></h2>
 <p>A frontend is the Yosys command that reads the sources. Verilog and VHDL each have their own: <code>frontend</code> and <code>vhdl_frontend</code>. <code>yosys_netlist</code> and <code>yosys_design</code> take each from their attribute of that name, or from the toolchain when that is empty.</p>
 <div class="table-wrapper"><table><thead><tr><th><code>frontend</code></th><th>Commands</th><th>Where it comes from</th></tr></thead><tbody>
