@@ -14,14 +14,42 @@ _FORMATS = {
     "verilog": ("v", "write_verilog"),
 }
 
+# `resource_set` takes a top-level function, which cannot see the attributes
+# of the rule. So there is one for each value `threads` can have.
+def _cpu_2(_os, _inputs):
+    return {"cpu": 2}
+
+def _cpu_4(_os, _inputs):
+    return {"cpu": 4}
+
+def _cpu_8(_os, _inputs):
+    return {"cpu": 8}
+
+def _cpu_16(_os, _inputs):
+    return {"cpu": 16}
+
+def _cpu_32(_os, _inputs):
+    return {"cpu": 32}
+
+# Threads -> what the action reserves. One thread is what Bazel reserves for
+# an action anyway.
+_RESOURCE_SETS = {
+    1: None,
+    2: _cpu_2,
+    4: _cpu_4,
+    8: _cpu_8,
+    16: _cpu_16,
+    32: _cpu_32,
+}
+
 # The attributes that say which design to read and how.
 DESIGN_ATTRS = {
     "data": attr.label_list(
-        doc = "Extra files the sources read, such as a `.mem` for `$readmemh`. They are inputs of the action but are not read as Verilog. `defines` can point at them with `$(execpath ...)`.",
+        doc = "Files chosen for this target that `defines` points at with `$(execpath ...)`, such as the image a memory is loaded with. They are inputs of the action but are not read as Verilog. A file the sources always read belongs in the `data` of their library.",
         allow_files = True,
     ),
     "defines": attr.string_dict(
-        doc = "Preprocessor defines, as `NAME: VALUE`. An empty value defines `NAME` alone. Values are subject to location expansion against `data`.",
+        doc = "Preprocessor defines, as `NAME: VALUE`, on top of the `defines` of the libraries, which they override. An empty value defines `NAME` alone. Values are subject to location expansion against `data`.",
     ),
     "frontend": attr.string(
         doc = "The frontend that reads the Verilog sources: `verilog` (`read_verilog`, built into Yosys), `slang` (`read_slang`), `verific` or `systemverilog` (`read_systemverilog`, from the Synlig plugin). All but `verilog` need a `yosys` built with them or a toolchain that loads their plugin. Defaults to the `frontend` of the toolchain.",
@@ -34,6 +62,11 @@ DESIGN_ATTRS = {
     ),
     "module_top": attr.string(
         doc = "The name of the top module. Defaults to the `top_module` or `top_entity` of `module`.",
+    ),
+    "threads": attr.int(
+        doc = "The most threads Yosys may use. The action reserves as many cores, so that Bazel does not run more at once than the machine has.",
+        default = 1,
+        values = [1, 2, 4, 8, 16, 32],
     ),
     "vhdl_frontend": attr.string(
         doc = "The frontend that reads the VHDL sources: `ghdl` (the ghdl-yosys-plugin, for designs that are VHDL only) or `verific` (which reads a mixed design when `frontend` is `verific` too). Defaults to the `vhdl_frontend` of the toolchain. It is an error for the design to have VHDL when neither names one.",
@@ -58,10 +91,13 @@ def _collect_module(ctx):
         ctx: The rule's context object.
 
     Returns:
-        `struct(srcs, hdrs, includes, data, vhdl_libraries, top)`. `srcs` is
-        a list of files and the other Verilog fields are depsets;
-        `vhdl_libraries` is a list of `struct(library, standard, srcs)`;
-        `top` is the top module the library names, or empty.
+        `struct(srcs, hdrs, includes, data, defines, vhdl_defines,
+        vhdl_libraries, top)`. `srcs` is a list of files and the other
+        Verilog fields are depsets, but for `defines`, a list of
+        `(library, dict)` for each library that has some; `vhdl_defines` is
+        the names of the VHDL libraries that have some; `vhdl_libraries` is
+        a list of `struct(library, standard, srcs)`; `top` is the top module
+        the library names, or empty.
     """
     module = ctx.attr.module
     if VerilogInfo in module:
@@ -87,6 +123,8 @@ def _collect_module(ctx):
         hdrs = depset(transitive = [lib.hdrs for lib in verilog]),
         includes = depset(transitive = [lib.includes for lib in verilog]),
         data = depset(transitive = [lib.data for lib in verilog + vhdl]),
+        defines = [(lib.library, lib.defines) for lib in verilog if lib.defines],
+        vhdl_defines = [lib.library for lib in vhdl if lib.defines],
         vhdl_libraries = [
             struct(library = lib.library, standard = lib.standard, srcs = lib.srcs)
             for lib in vhdl
@@ -103,9 +141,11 @@ def read_design(ctx, kind):
         kind: The name of the rule, for error messages.
 
     Returns:
-        `struct(args, inputs, log, toolchain, top)`: the `Args` to add
-        commands to, the inputs of the action, the log file to write or
-        None, the `YosysToolchainInfo` and the name of the top module.
+        `struct(args, env, execution_requirements, inputs, log, resource_set,
+        toolchain, top)`: the `Args` to add commands to, the environment,
+        execution requirements, inputs and `resource_set` of the action,
+        the log file to write or None, the `YosysToolchainInfo` and the
+        name of the top module.
     """
     toolchain = ctx.toolchains[TOOLCHAIN_TYPE].yosys_info
 
@@ -137,7 +177,8 @@ def read_design(ctx, kind):
 
     args = ctx.actions.args()
 
-    # Only warnings and errors reach the console. The log has everything,
+    # Only warnings and errors reach the console, and the `args` of the
+    # toolchain can keep the warnings out too. The log has everything,
     # but it is not the same from one run to the next: `-T` leaves out the
     # footer with the time and memory of the run, and ABC still reports the
     # time it took. So it is only an output when `//yosys/settings:log` asks
@@ -150,9 +191,35 @@ def read_design(ctx, kind):
     args.add_all(toolchain.args)
     args.add_all(toolchain.plugins, before_each = "-m")
 
-    defines = []
+    if libs.vhdl_defines:
+        fail("{} {}: the VHDL library `{}` has `defines`, and no VHDL frontend here can be given conditional analysis identifiers.".format(
+            kind,
+            ctx.label,
+            libs.vhdl_defines[0],
+        ))
+
+    # A macro is defined for everything Yosys reads, so the ones of every
+    # library apply to the whole design, and two libraries cannot disagree
+    # on one. The ones of this target are the last word.
+    macros = {}
+    owners = {}
+    for library, library_defines in libs.defines:
+        for name, value in library_defines.items():
+            if macros.get(name, value) != value:
+                fail("{} {}: the libraries `{}` and `{}` define `{}` differently.".format(
+                    kind,
+                    ctx.label,
+                    owners[name],
+                    library,
+                    name,
+                ))
+            macros[name] = value
+            owners[name] = library
     for name, value in ctx.attr.defines.items():
-        value = ctx.expand_location(value, targets = ctx.attr.data)
+        macros[name] = ctx.expand_location(value, targets = ctx.attr.data)
+
+    defines = []
+    for name, value in macros.items():
         if " " in value:
             fail("{} {}: the value of define `{}` has a space, which a Yosys command cannot carry.".format(
                 kind,
@@ -182,10 +249,23 @@ def read_design(ctx, kind):
                      [library.srcs for library in libs.vhdl_libraries],
     )
 
+    # Yosys sizes its thread pool from the cores of the machine unless it is
+    # told otherwise, where Bazel has reserved one core for the action.
+    env = toolchain.env | {"YOSYS_MAX_THREADS": str(ctx.attr.threads)}
+
+    # Every file reaches Yosys through `Args`, so Bazel can rewrite its path
+    # under `--experimental_output_paths=strip`. The value of a define is a
+    # string, though, and one that names a file would keep the path it was
+    # written with. So a design with defines is left out of path mapping.
+    execution_requirements = {} if macros else {"supports-path-mapping": ""}
+
     return struct(
         args = args,
+        env = env,
+        execution_requirements = execution_requirements,
         inputs = inputs,
         log = log,
+        resource_set = _RESOURCE_SETS[ctx.attr.threads],
         toolchain = toolchain,
         top = top,
     )

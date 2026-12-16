@@ -13,9 +13,15 @@ Three public rules, both re-exported from `//yosys:defs.bzl`.
 - [`yosys_toolchain`](./yosys_toolchain.md) binds the `yosys` executable, with any extra flags and plugins, to the toolchain type the other two resolve.
 - [Providers](./yosys_info.md) describes `YosysNetlistInfo`, which rules that take a netlist (place and route, for one) read, and `YosysDesignInfo`.
 
-Both actions support path mapping (`--experimental_output_paths=strip`).
+Both actions support path mapping (`--experimental_output_paths=strip`), unless the design has defines, on its libraries or on the target. The value of a define can name a file, and it is a string that path mapping cannot rewrite.
+
+Yosys is held to one thread unless a target sets `threads`, and the action reserves as many cores as it is given threads. Whether its warnings are printed is up to the `args` of the [toolchain](./toolchains.md): the one rules_yosys registers keeps them out.
 
 Besides the netlists, `yosys_netlist` writes the `reports` it is given reporters for. A reporter is an executable of yours that runs once Yosys is done, reads the log and the netlists, and writes one file. The reports are on `YosysNetlistInfo` for rules that want to read them. The Yosys log is not: it carries the time ABC took, so it is only written under a [setting](./settings.md).
+
+## Defines
+
+A `verilog_library` carries its own `defines`. They apply to the whole design, since a macro given to Yosys is defined for every file it reads, so it is an error for two libraries to give one name two values. The `defines` of `yosys_netlist` and `yosys_design` are for values chosen per target, and override the ones of the libraries.
 
 ## Frontends
 

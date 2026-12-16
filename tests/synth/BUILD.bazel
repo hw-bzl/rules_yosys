@@ -1,4 +1,5 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
@@ -73,20 +74,24 @@ verilog_library(
     hdrs = [":widths_svh"],
 )
 
+# A generated file, so that its path is one path mapping would rewrite.
+copy_file(
+    name = "rom_image",
+    src = "rom.mem",
+    out = "rom_image.mem",
+)
+
 verilog_library(
     name = "rom",
     srcs = ["rom.sv"],
-    data = ["rom.mem"],
+    data = [":rom_image"],
+    defines = {"ROM_FILE": "\"$(execpath :rom_image)\""},
     deps = [":widths"],
 )
 
 yosys_netlist(
     name = "rom_synth",
-    data = ["rom.mem"],
-    defines = {
-        "ROM_FILE": "\"$(execpath rom.mem)\"",
-        "WITH_OUTPUT_REG": "",
-    },
+    defines = {"WITH_OUTPUT_REG": ""},
     formats = ["verilog"],
     module = ":rom",
     # `rom` names no `top_module`.

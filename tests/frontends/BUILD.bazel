@@ -193,3 +193,52 @@ _VHDL_FAILURES = {
     )
     for name, (module, frontend, vhdl_frontend, message) in _VHDL_FAILURES.items()
 ]
+
+# Two libraries that disagree on a define, and a VHDL library with defines,
+# which no VHDL frontend can be given.
+verilog_library(
+    name = "width_4",
+    srcs = ["top.v"],
+    defines = {"WIDTH": "4"},
+)
+
+verilog_library(
+    name = "width_8",
+    srcs = ["mixed.v"],
+    defines = {"WIDTH": "8"},
+    top_module = "mixed",
+    deps = [":width_4"],
+)
+
+vhdl_library(
+    name = "vhdl_defines",
+    srcs = ["leaf.vhd"],
+    defines = {"DEVICE": "NEXUS"},
+    standard = "2019",
+    top_entity = "leaf",
+)
+
+yosys_netlist(
+    name = "fail_define_conflict",
+    module = ":width_8",
+    tags = ["manual"],
+)
+
+frontend_failure_test(
+    name = "define_conflict_failure_test",
+    message = "the libraries `width_4` and `width_8` define `WIDTH` differently",
+    target_under_test = ":fail_define_conflict",
+)
+
+yosys_netlist(
+    name = "fail_vhdl_defines",
+    module = ":vhdl_defines",
+    tags = ["manual"],
+    vhdl_frontend = "ghdl",
+)
+
+frontend_failure_test(
+    name = "vhdl_defines_failure_test",
+    message = "the VHDL library `vhdl_defines` has `defines`",
+    target_under_test = ":fail_vhdl_defines",
+)

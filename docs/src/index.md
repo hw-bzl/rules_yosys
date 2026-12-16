@@ -14,7 +14,7 @@ The public surface is three rules:
 
 ```python
 bazel_dep(name = "rules_yosys", version = "0.0.1")
-bazel_dep(name = "rules_verilog", version = "1.4.3")
+bazel_dep(name = "rules_verilog", version = "1.5.0")
 ```
 
 Nothing needs registering. rules_yosys registers a toolchain with no platform constraints for the [`yosys` module](https://registry.bazel.build/modules/yosys) from the Bazel Central Registry, which is built from source. The first build takes a few minutes.
@@ -40,6 +40,6 @@ yosys_netlist(
 )
 ```
 
-`bazel build //:counter_netlist` writes `counter_netlist.json`. Yosys warnings and errors are printed by the build. The full log is not written by default, since it is not the same from one run to the next; see [Settings](./settings.md). To keep what in it does not change, such as the cell counts, use the `reports` of `yosys_netlist`.
+`bazel build //:counter_netlist` writes `counter_netlist.json`. Yosys errors are printed by the build. Its warnings are not, with the toolchain rules_yosys registers. The full log is not written by default, since it is not the same from one run to the next; see [Settings](./settings.md). To keep what in it does not change, such as the cell counts, use the `reports` of `yosys_netlist`.
 
 A complete, buildable version of this lives in [`examples/simple`](https://github.com/hw-bzl/rules_yosys/tree/main/examples/simple).
