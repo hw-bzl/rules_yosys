@@ -18,6 +18,15 @@ The sources of a design are written as Bazel passes them. A generated source is 
 
 `args` are extra `yosys` flags for every run, placed ahead of the ones a rule adds. `plugins` are files loaded with `-m`, such as a frontend or a pass built as a shared library. A plugin has to be built against the same Yosys as the toolchain's `yosys`.
 
+`args` is also where a toolchain decides what a build prints. `yosys_netlist` and `yosys_design` pass `-q`, which leaves warnings and errors. The toolchain rules_yosys registers adds `-w '.*'`, so that a warning is not printed either. To see them, register a toolchain without it:
+
+```python
+yosys_toolchain(
+    name = "yosys_toolchain_def",
+    yosys = "@yosys",
+)
+```
+
 `frontend` and `vhdl_frontend` are the [frontends](./rules.md#frontends) every target reads its Verilog and VHDL sources with unless it names one. A toolchain with no `vhdl_frontend` cannot read VHDL. A toolchain that loads the slang plugin and uses it by default:
 
 ```python

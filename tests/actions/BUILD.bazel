@@ -1,0 +1,121 @@
+load("@rules_verilog//verilog:verilog_library.bzl", "verilog_library")
+load("//yosys:yosys_design.bzl", "yosys_design")
+load("//yosys:yosys_netlist.bzl", "yosys_netlist")
+load(":action_test.bzl", "action_test", "bcr_toolchain_action_test")
+
+verilog_library(
+    name = "counter",
+    srcs = ["counter.v"],
+    top_module = "counter",
+)
+
+yosys_netlist(
+    name = "netlist",
+    module = ":counter",
+)
+
+yosys_netlist(
+    name = "netlist_threads",
+    module = ":counter",
+    threads = 4,
+)
+
+yosys_design(
+    name = "design",
+    module = ":counter",
+)
+
+yosys_design(
+    name = "design_threads",
+    module = ":counter",
+    threads = 4,
+)
+
+# Defines travel with the libraries, each ahead of the ones that depend on
+# it, and the ones of the target override them.
+verilog_library(
+    name = "defines_leaf",
+    srcs = ["counter.v"],
+    defines = {
+        "LEAF": "",
+        "WIDTH": "4",
+    },
+)
+
+verilog_library(
+    name = "defines_top",
+    srcs = ["counter.v"],
+    defines = {"WIDTH": "4"},
+    top_module = "counter",
+    deps = [":defines_leaf"],
+)
+
+yosys_netlist(
+    name = "netlist_defines",
+    defines = {
+        "TARGET": "1",
+        "WIDTH": "8",
+    },
+    module = ":defines_top",
+)
+
+yosys_design(
+    name = "design_defines",
+    module = ":defines_top",
+)
+
+action_test(
+    name = "netlist_defines_test",
+    defines = [
+        "LEAF",
+        "WIDTH=8",
+        "TARGET=1",
+    ],
+    target_under_test = ":netlist_defines",
+)
+
+action_test(
+    name = "design_defines_test",
+    defines = [
+        "LEAF",
+        "WIDTH=4",
+    ],
+    target_under_test = ":design_defines",
+)
+
+# One thread unless a target says otherwise. The toolchain of the tests has
+# Yosys print its warnings.
+action_test(
+    name = "netlist_test",
+    target_under_test = ":netlist",
+)
+
+action_test(
+    name = "design_test",
+    target_under_test = ":design",
+)
+
+action_test(
+    name = "netlist_threads_test",
+    target_under_test = ":netlist_threads",
+    threads = "4",
+)
+
+action_test(
+    name = "design_threads_test",
+    target_under_test = ":design_threads",
+    threads = "4",
+)
+
+# The toolchain rules_yosys registers keeps the warnings out.
+bcr_toolchain_action_test(
+    name = "netlist_bcr_toolchain_test",
+    target_under_test = ":netlist",
+    warnings = False,
+)
+
+bcr_toolchain_action_test(
+    name = "design_bcr_toolchain_test",
+    target_under_test = ":design",
+    warnings = False,
+)

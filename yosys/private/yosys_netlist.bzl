@@ -58,10 +58,9 @@ def _yosys_netlist_impl(ctx):
         inputs = design.inputs,
         tools = tools,
         outputs = outputs + reports.values(),
-        env = toolchain.env,
-        # Every file path reaches Yosys through `Args`, so Bazel can rewrite
-        # them under `--experimental_output_paths=strip`.
-        execution_requirements = {"supports-path-mapping": ""},
+        env = design.env,
+        resource_set = design.resource_set,
+        execution_requirements = design.execution_requirements,
         mnemonic = "YosysSynth",
         progress_message = "Synthesizing %{label}",
         toolchain = TOOLCHAIN_TYPE,

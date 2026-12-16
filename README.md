@@ -11,7 +11,7 @@ Documentation is hosted at:
 ```python
 # MODULE.bazel
 bazel_dep(name = "rules_yosys", version = "0.0.1")
-bazel_dep(name = "rules_verilog", version = "1.4.3")
+bazel_dep(name = "rules_verilog", version = "1.5.0")
 ```
 
 ```python

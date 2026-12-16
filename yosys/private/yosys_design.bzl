@@ -25,10 +25,9 @@ def _yosys_design_impl(ctx):
         arguments = [args],
         inputs = design.inputs,
         outputs = designs.values() + ([design.log] if design.log else []),
-        env = design.toolchain.env,
-        # Every file path reaches Yosys through `Args`, so Bazel can rewrite
-        # them under `--experimental_output_paths=strip`.
-        execution_requirements = {"supports-path-mapping": ""},
+        env = design.env,
+        resource_set = design.resource_set,
+        execution_requirements = design.execution_requirements,
         mnemonic = "YosysElaborate",
         progress_message = "Elaborating %{label}",
         toolchain = TOOLCHAIN_TYPE,

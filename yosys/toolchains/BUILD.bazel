@@ -1,7 +1,7 @@
 """The toolchain rules_yosys registers: `yosys` from the Bazel Central Registry.
 
 It has no platform constraints, so it synthesizes on any execution platform
-that module builds for.
+that module builds for. It keeps the warnings of Yosys out of the build.
 """
 
 load("//yosys:yosys_toolchain.bzl", "yosys_toolchain")
@@ -10,6 +10,12 @@ package(default_visibility = ["//visibility:public"])
 
 yosys_toolchain(
     name = "yosys_bcr",
+    # A build that passes prints nothing: `-w` has Yosys treat every warning
+    # as a regular message, which it does not print. Errors still are.
+    args = [
+        "-w",
+        ".*",
+    ],
     yosys = "@yosys",
 )
 
