@@ -177,7 +177,7 @@ def read_design(ctx, kind):
         the log file to write or None, the `YosysToolchainInfo` and the
         name of the top module.
     """
-    toolchain = ctx.toolchains[TOOLCHAIN_TYPE].yosys_info
+    toolchain = ctx.toolchains[TOOLCHAIN_TYPE].yosys
 
     libs = _collect_module(ctx)
     top = ctx.attr.module_top or libs.top

@@ -6,6 +6,7 @@ covers the toolchain rules_yosys registers for consumers.
 """
 
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//yosys:yosys_toolchain.bzl", "yosys_toolchain")
 
 # A plugin with one pass, `synth_plugin`. Its symbols are resolved against the
@@ -41,4 +42,31 @@ toolchain(
     toolchain = ":yosys_plugin",
     toolchain_type = "//yosys:toolchain_type",
     visibility = ["//visibility:public"],
+)
+
+# `$(YOSYS)` is the `yosys` of the toolchain for a build action. As a tool it
+# brings the share directory the synthesis passes read.
+genrule(
+    name = "template_variable",
+    srcs = ["inverter.v"],
+    outs = ["template_variable.json"],
+    cmd = "$(YOSYS) -q -p 'read_verilog $<' -p 'synth_ice40 -top inverter' -p 'write_json $@'",
+    toolchains = ["//yosys:current_yosys_toolchain"],
+    tools = ["//yosys:current_yosys_toolchain"],
+)
+
+# `$(YOSYS_RLOCATIONPATH)` is where a test finds it in its runfiles.
+sh_test(
+    name = "template_variables_test",
+    size = "small",
+    srcs = ["template_variables_test.sh"],
+    args = [
+        "$(YOSYS_RLOCATIONPATH)",
+        "$(rootpath :template_variable)",
+    ],
+    data = [
+        ":template_variable",
+        "//yosys:current_yosys_toolchain",
+    ],
+    toolchains = ["//yosys:current_yosys_toolchain"],
 )

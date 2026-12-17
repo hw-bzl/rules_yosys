@@ -1,5 +1,7 @@
 """Providers exposed by rules_yosys."""
 
+load(":frontends.bzl", "DEFAULT_FRONTEND", "FRONTENDS", "VHDL_FRONTENDS")
+
 YosysBlackboxInfo = provider(
     doc = "Modules a design can instantiate and Yosys is not to build, such as the primitives of a device. It only says what they are: `yosys_netlist` and `yosys_design` work out how the frontend of the design is told.",
     fields = {
@@ -31,8 +33,50 @@ YosysNetlistInfo = provider(
     },
 )
 
-YosysToolchainInfo = provider(
-    doc = "A Yosys toolchain: the `yosys` executable and how to run it.",
+def _yosys_toolchain_info_init(
+        *,
+        yosys,
+        args = [],
+        data = None,
+        env = {},
+        frontend = DEFAULT_FRONTEND,
+        plugins = None,
+        vhdl_frontend = ""):
+    """The constructor of `YosysToolchainInfo`.
+
+    Only `yosys` has to be given, so a rule that builds the provider itself
+    keeps working when a field is added.
+
+    Args:
+        yosys: FilesToRunProvider; the `yosys` executable.
+        args: list[str]; extra `yosys` flags. Defaults to none.
+        data: depset[File]; what `yosys` reads from next to itself. Defaults
+            to nothing.
+        env: dict[str, str]; extra environment variables. Defaults to none.
+        frontend: str; one of `FRONTENDS`. Defaults to `verilog`.
+        plugins: depset[File]; plugins to load. Defaults to none.
+        vhdl_frontend: str; one of `VHDL_FRONTENDS`, or empty for none, the
+            default.
+
+    Returns:
+        dict; the value of each field.
+    """
+    if frontend not in FRONTENDS:
+        fail("YosysToolchainInfo: unknown `frontend` `{}`, expected one of {}.".format(frontend, FRONTENDS))
+    if vhdl_frontend and vhdl_frontend not in VHDL_FRONTENDS:
+        fail("YosysToolchainInfo: unknown `vhdl_frontend` `{}`, expected one of {}.".format(vhdl_frontend, VHDL_FRONTENDS))
+    return {
+        "args": args,
+        "data": data if data != None else depset(),
+        "env": env,
+        "frontend": frontend,
+        "plugins": plugins if plugins != None else depset(),
+        "vhdl_frontend": vhdl_frontend,
+        "yosys": yosys,
+    }
+
+YosysToolchainInfo, _new_yosys_toolchain_info = provider(
+    doc = "A Yosys toolchain: the `yosys` executable and how to run it. Rules find it as the `yosys` of the toolchain they resolve for `@rules_yosys//yosys:toolchain_type`. Only `yosys` has to be given to build one.",
     fields = {
         "args": "list[str]; extra `yosys` flags, ahead of the ones a rule adds.",
         "data": "depset[File]; what `yosys` reads from next to itself: the `share` directory and `yosys-abc`. They have to be inputs of the action, so that they are staged where `yosys` looks.",
@@ -42,4 +86,5 @@ YosysToolchainInfo = provider(
         "vhdl_frontend": "str; the frontend rules read VHDL sources with unless they name one. Empty when the toolchain cannot read VHDL.",
         "yosys": "FilesToRunProvider; the `yosys` executable. Pass it as `executable` of `ctx.actions.run` so its runfiles (`yosys-abc`, the `share` directory) are staged with it.",
     },
+    init = _yosys_toolchain_info_init,
 )
