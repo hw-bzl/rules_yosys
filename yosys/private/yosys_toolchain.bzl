@@ -3,6 +3,12 @@
 load(":frontends.bzl", "DEFAULT_FRONTEND", "FRONTENDS", "VHDL_FRONTENDS")
 load(":providers.bzl", "YosysToolchainInfo")
 
+def _rlocationpath(file, workspace_name):
+    """The path `file` is found by in a runfiles tree."""
+    if file.short_path.startswith("../"):
+        return file.short_path[len("../"):]
+    return "{}/{}".format(workspace_name, file.short_path)
+
 def _yosys_toolchain_impl(ctx):
     toolchain_info = YosysToolchainInfo(
         args = ctx.attr.args,
@@ -13,11 +19,17 @@ def _yosys_toolchain_impl(ctx):
         vhdl_frontend = ctx.attr.vhdl_frontend,
         yosys = ctx.attr.yosys[DefaultInfo].files_to_run,
     )
+    make_variables = platform_common.TemplateVariableInfo({
+        "YOSYS": ctx.executable.yosys.path,
+        "YOSYS_RLOCATIONPATH": _rlocationpath(ctx.executable.yosys, ctx.workspace_name),
+    })
     return [
         platform_common.ToolchainInfo(
-            yosys_info = toolchain_info,
+            yosys = toolchain_info,
             label = ctx.label,
+            make_variables = make_variables,
         ),
+        make_variables,
     ]
 
 yosys_toolchain = rule(

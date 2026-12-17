@@ -38,6 +38,47 @@ yosys_toolchain(
 )
 ```
 
+## `yosys` in a `genrule` or a test
+
+`@rules_yosys//yosys:current_yosys_toolchain` is the toolchain resolved for whatever depends on it. In `toolchains` it defines two "Make variables" for the attributes subject to their substitution:
+
+| Variable | Value |
+|---|---|
+| `$(YOSYS)` | the path of `yosys` for a build action |
+| `$(YOSYS_RLOCATIONPATH)` | the path of `yosys` in a runfiles tree |
+
+It has to be among the inputs as well, which brings the files `yosys` reads from next to itself:
+
+```python
+genrule(
+    name = "stats",
+    srcs = ["counter.v"],
+    outs = ["stats.json"],
+    cmd = "$(YOSYS) -q -p 'read_verilog $<' -p 'synth_ice40' -p 'write_json $@'",
+    toolchains = ["@rules_yosys//yosys:current_yosys_toolchain"],
+    tools = ["@rules_yosys//yosys:current_yosys_toolchain"],
+)
+```
+
+The variables come from `yosys_toolchain`. A toolchain from another rule has them when it puts a `TemplateVariableInfo` in the `make_variables` of its `ToolchainInfo`.
+
+## A toolchain rule of your own
+
+`yosys_toolchain` needs an executable target for `yosys`. A rule set that cannot give it one can return the toolchain from a rule of its own. Rules read `YosysToolchainInfo` from the `yosys` of the toolchain, and only its `yosys` has to be given:
+
+```python
+load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
+
+def _my_toolchain_impl(ctx):
+    return [platform_common.ToolchainInfo(
+        yosys = YosysToolchainInfo(
+            yosys = ctx.attr.yosys[DefaultInfo].files_to_run,
+            data = ctx.attr.yosys[DefaultInfo].default_runfiles.files,
+        ),
+        label = ctx.label,
+    )]
+```
+
 ## Example: a Yosys installed on the host
 
 A wrapper that resolves `yosys` from `PATH`, for when the actions already run somewhere it is installed (the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) in a container image, for one). It is not hermetic: Bazel does not know when that `yosys` changes.

@@ -18,7 +18,7 @@ def _check_modules(ctx, libraries):
     Returns:
         File; what the action writes when the names are right.
     """
-    toolchain = ctx.toolchains[TOOLCHAIN_TYPE].yosys_info
+    toolchain = ctx.toolchains[TOOLCHAIN_TYPE].yosys
     srcs = depset(transitive = [lib.srcs for lib in libraries], order = "preorder")
     hdrs = depset(transitive = [lib.hdrs for lib in libraries])
     defines = {}

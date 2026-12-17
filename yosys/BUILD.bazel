@@ -1,4 +1,5 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("//yosys/private:yosys_toolchain_alias.bzl", "yosys_toolchain_alias")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -6,6 +7,10 @@ package(default_visibility = ["//visibility:public"])
 # toolchain for the `yosys` module from the Bazel Central Registry; a
 # `yosys_toolchain` registered by the root module takes precedence.
 toolchain_type(name = "toolchain_type")
+
+# The toolchain resolved for whatever depends on this, with `$(YOSYS)` and
+# `$(YOSYS_RLOCATIONPATH)` for its `toolchains`.
+yosys_toolchain_alias(name = "current_yosys_toolchain")
 
 exports_files([
     "defs.bzl",
