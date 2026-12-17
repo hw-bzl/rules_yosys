@@ -218,9 +218,20 @@ YosysNetlistInfo(<a href="#YosysNetlistInfo-blif">blif</a>, <a href="#YosysNetli
 <pre>
 load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
 
-YosysToolchainInfo(<a href="#YosysToolchainInfo-args">args</a>, <a href="#YosysToolchainInfo-data">data</a>, <a href="#YosysToolchainInfo-env">env</a>, <a href="#YosysToolchainInfo-frontend">frontend</a>, <a href="#YosysToolchainInfo-plugins">plugins</a>, <a href="#YosysToolchainInfo-vhdl_frontend">vhdl_frontend</a>, <a href="#YosysToolchainInfo-yosys">yosys</a>)
+YosysToolchainInfo(*, <a href="#YosysToolchainInfo-_init-yosys">yosys</a>, <a href="#YosysToolchainInfo-_init-args">args</a>, <a href="#YosysToolchainInfo-_init-data">data</a>, <a href="#YosysToolchainInfo-_init-env">env</a>, <a href="#YosysToolchainInfo-_init-frontend">frontend</a>, <a href="#YosysToolchainInfo-_init-plugins">plugins</a>, <a href="#YosysToolchainInfo-_init-vhdl_frontend">vhdl_frontend</a>)
 </pre>
-<p>A Yosys toolchain: the <code>yosys</code> executable and how to run it.</p>
+<p>A Yosys toolchain: the <code>yosys</code> executable and how to run it. Rules find it as the <code>yosys</code> of the toolchain they resolve for <code>@rules_yosys//yosys:toolchain_type</code>. Only <code>yosys</code> has to be given to build one.</p>
+<p><strong>CONSTRUCTOR PARAMETERS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Default Value</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-yosys"></a>yosys</td><td style="text-align: left">FilesToRunProvider; the <code>yosys</code> executable.</td><td style="text-align: left">none</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-args"></a>args</td><td style="text-align: left">list[str]; extra <code>yosys</code> flags. Defaults to none.</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-data"></a>data</td><td style="text-align: left">depset[File]; what <code>yosys</code> reads from next to itself. Defaults to nothing.</td><td style="text-align: left"><code>None</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-env"></a>env</td><td style="text-align: left">dict[str, str]; extra environment variables. Defaults to none.</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-frontend"></a>frontend</td><td style="text-align: left">str; one of <code>FRONTENDS</code>. Defaults to <code>verilog</code>.</td><td style="text-align: left"><code>"verilog"</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-plugins"></a>plugins</td><td style="text-align: left">depset[File]; plugins to load. Defaults to none.</td><td style="text-align: left"><code>None</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">str; one of <code>VHDL_FRONTENDS</code>, or empty for none, the default.</td><td style="text-align: left"><code>""</code></td></tr>
+</tbody></table>
+</div>
 <p><strong>FIELDS</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
 <tr><td style="text-align: left"><a id="YosysToolchainInfo-args"></a>args</td><td style="text-align: left">list[str]; extra <code>yosys</code> flags, ahead of the ones a rule adds.</td></tr>

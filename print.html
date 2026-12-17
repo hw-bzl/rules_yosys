@@ -539,9 +539,20 @@ YosysNetlistInfo(<a href="yosys_info.html#YosysNetlistInfo-blif">blif</a>, <a hr
 <pre>
 load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
 
-YosysToolchainInfo(<a href="yosys_info.html#YosysToolchainInfo-args">args</a>, <a href="yosys_info.html#YosysToolchainInfo-data">data</a>, <a href="yosys_info.html#YosysToolchainInfo-env">env</a>, <a href="yosys_info.html#YosysToolchainInfo-frontend">frontend</a>, <a href="yosys_info.html#YosysToolchainInfo-plugins">plugins</a>, <a href="yosys_info.html#YosysToolchainInfo-vhdl_frontend">vhdl_frontend</a>, <a href="yosys_info.html#YosysToolchainInfo-yosys">yosys</a>)
+YosysToolchainInfo(*, <a href="yosys_info.html#YosysToolchainInfo-_init-yosys">yosys</a>, <a href="yosys_info.html#YosysToolchainInfo-_init-args">args</a>, <a href="yosys_info.html#YosysToolchainInfo-_init-data">data</a>, <a href="yosys_info.html#YosysToolchainInfo-_init-env">env</a>, <a href="yosys_info.html#YosysToolchainInfo-_init-frontend">frontend</a>, <a href="yosys_info.html#YosysToolchainInfo-_init-plugins">plugins</a>, <a href="yosys_info.html#YosysToolchainInfo-_init-vhdl_frontend">vhdl_frontend</a>)
 </pre>
-<p>A Yosys toolchain: the <code>yosys</code> executable and how to run it.</p>
+<p>A Yosys toolchain: the <code>yosys</code> executable and how to run it. Rules find it as the <code>yosys</code> of the toolchain they resolve for <code>@rules_yosys//yosys:toolchain_type</code>. Only <code>yosys</code> has to be given to build one.</p>
+<p><strong>CONSTRUCTOR PARAMETERS</strong></p>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th><th style="text-align: left">Default Value</th></tr></thead><tbody>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-yosys"></a>yosys</td><td style="text-align: left">FilesToRunProvider; the <code>yosys</code> executable.</td><td style="text-align: left">none</td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-args"></a>args</td><td style="text-align: left">list[str]; extra <code>yosys</code> flags. Defaults to none.</td><td style="text-align: left"><code>[]</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-data"></a>data</td><td style="text-align: left">depset[File]; what <code>yosys</code> reads from next to itself. Defaults to nothing.</td><td style="text-align: left"><code>None</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-env"></a>env</td><td style="text-align: left">dict[str, str]; extra environment variables. Defaults to none.</td><td style="text-align: left"><code>{}</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-frontend"></a>frontend</td><td style="text-align: left">str; one of <code>FRONTENDS</code>. Defaults to <code>verilog</code>.</td><td style="text-align: left"><code>"verilog"</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-plugins"></a>plugins</td><td style="text-align: left">depset[File]; plugins to load. Defaults to none.</td><td style="text-align: left"><code>None</code></td></tr>
+<tr><td style="text-align: left"><a id="YosysToolchainInfo-_init-vhdl_frontend"></a>vhdl_frontend</td><td style="text-align: left">str; one of <code>VHDL_FRONTENDS</code>, or empty for none, the default.</td><td style="text-align: left"><code>""</code></td></tr>
+</tbody></table>
+</div>
 <p><strong>FIELDS</strong></p>
 <div class="table-wrapper"><table><thead><tr><th style="text-align: left">Name</th><th style="text-align: left">Description</th></tr></thead><tbody>
 <tr><td style="text-align: left"><a id="YosysToolchainInfo-args"></a>args</td><td style="text-align: left">list[str]; extra <code>yosys</code> flags, ahead of the ones a rule adds.</td></tr>
@@ -604,6 +615,37 @@ what in it does not change.</p>
     plugins = ["@yosys-slang//src/yosys_plugin:slang.so"],
     yosys = "@yosys",
 )
+</code></pre>
+<h2 id="yosys-in-a-genrule-or-a-test"><a class="header" href="#yosys-in-a-genrule-or-a-test"><code>yosys</code> in a <code>genrule</code> or a test</a></h2>
+<p><code>@rules_yosys//yosys:current_yosys_toolchain</code> is the toolchain resolved for whatever depends on it. In <code>toolchains</code> it defines two "Make variables" for the attributes subject to their substitution:</p>
+<div class="table-wrapper"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>$(YOSYS)</code></td><td>the path of <code>yosys</code> for a build action</td></tr>
+<tr><td><code>$(YOSYS_RLOCATIONPATH)</code></td><td>the path of <code>yosys</code> in a runfiles tree</td></tr>
+</tbody></table>
+</div>
+<p>It has to be among the inputs as well, which brings the files <code>yosys</code> reads from next to itself:</p>
+<pre><code class="language-python">genrule(
+    name = "stats",
+    srcs = ["counter.v"],
+    outs = ["stats.json"],
+    cmd = "$(YOSYS) -q -p 'read_verilog $&lt;' -p 'synth_ice40' -p 'write_json $@'",
+    toolchains = ["@rules_yosys//yosys:current_yosys_toolchain"],
+    tools = ["@rules_yosys//yosys:current_yosys_toolchain"],
+)
+</code></pre>
+<p>The variables come from <code>yosys_toolchain</code>. A toolchain from another rule has them when it puts a <code>TemplateVariableInfo</code> in the <code>make_variables</code> of its <code>ToolchainInfo</code>.</p>
+<h2 id="a-toolchain-rule-of-your-own"><a class="header" href="#a-toolchain-rule-of-your-own">A toolchain rule of your own</a></h2>
+<p><code>yosys_toolchain</code> needs an executable target for <code>yosys</code>. A rule set that cannot give it one can return the toolchain from a rule of its own. Rules read <code>YosysToolchainInfo</code> from the <code>yosys</code> of the toolchain, and only its <code>yosys</code> has to be given:</p>
+<pre><code class="language-python">load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
+
+def _my_toolchain_impl(ctx):
+    return [platform_common.ToolchainInfo(
+        yosys = YosysToolchainInfo(
+            yosys = ctx.attr.yosys[DefaultInfo].files_to_run,
+            data = ctx.attr.yosys[DefaultInfo].default_runfiles.files,
+        ),
+        label = ctx.label,
+    )]
 </code></pre>
 <h2 id="example-a-yosys-installed-on-the-host"><a class="header" href="#example-a-yosys-installed-on-the-host">Example: a Yosys installed on the host</a></h2>
 <p>A wrapper that resolves <code>yosys</code> from <code>PATH</code>, for when the actions already run somewhere it is installed (the <a href="https://github.com/YosysHQ/oss-cad-suite-build">OSS CAD Suite</a> in a container image, for one). It is not hermetic: Bazel does not know when that <code>yosys</code> changes.</p>

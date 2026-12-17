@@ -179,6 +179,37 @@
     yosys = "@yosys",
 )
 </code></pre>
+<h2 id="yosys-in-a-genrule-or-a-test"><a class="header" href="#yosys-in-a-genrule-or-a-test"><code>yosys</code> in a <code>genrule</code> or a test</a></h2>
+<p><code>@rules_yosys//yosys:current_yosys_toolchain</code> is the toolchain resolved for whatever depends on it. In <code>toolchains</code> it defines two "Make variables" for the attributes subject to their substitution:</p>
+<div class="table-wrapper"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>$(YOSYS)</code></td><td>the path of <code>yosys</code> for a build action</td></tr>
+<tr><td><code>$(YOSYS_RLOCATIONPATH)</code></td><td>the path of <code>yosys</code> in a runfiles tree</td></tr>
+</tbody></table>
+</div>
+<p>It has to be among the inputs as well, which brings the files <code>yosys</code> reads from next to itself:</p>
+<pre><code class="language-python">genrule(
+    name = "stats",
+    srcs = ["counter.v"],
+    outs = ["stats.json"],
+    cmd = "$(YOSYS) -q -p 'read_verilog $&lt;' -p 'synth_ice40' -p 'write_json $@'",
+    toolchains = ["@rules_yosys//yosys:current_yosys_toolchain"],
+    tools = ["@rules_yosys//yosys:current_yosys_toolchain"],
+)
+</code></pre>
+<p>The variables come from <code>yosys_toolchain</code>. A toolchain from another rule has them when it puts a <code>TemplateVariableInfo</code> in the <code>make_variables</code> of its <code>ToolchainInfo</code>.</p>
+<h2 id="a-toolchain-rule-of-your-own"><a class="header" href="#a-toolchain-rule-of-your-own">A toolchain rule of your own</a></h2>
+<p><code>yosys_toolchain</code> needs an executable target for <code>yosys</code>. A rule set that cannot give it one can return the toolchain from a rule of its own. Rules read <code>YosysToolchainInfo</code> from the <code>yosys</code> of the toolchain, and only its <code>yosys</code> has to be given:</p>
+<pre><code class="language-python">load("@rules_yosys//yosys:yosys_info.bzl", "YosysToolchainInfo")
+
+def _my_toolchain_impl(ctx):
+    return [platform_common.ToolchainInfo(
+        yosys = YosysToolchainInfo(
+            yosys = ctx.attr.yosys[DefaultInfo].files_to_run,
+            data = ctx.attr.yosys[DefaultInfo].default_runfiles.files,
+        ),
+        label = ctx.label,
+    )]
+</code></pre>
 <h2 id="example-a-yosys-installed-on-the-host"><a class="header" href="#example-a-yosys-installed-on-the-host">Example: a Yosys installed on the host</a></h2>
 <p>A wrapper that resolves <code>yosys</code> from <code>PATH</code>, for when the actions already run somewhere it is installed (the <a href="https://github.com/YosysHQ/oss-cad-suite-build">OSS CAD Suite</a> in a container image, for one). It is not hermetic: Bazel does not know when that <code>yosys</code> changes.</p>
 <pre><code class="language-sh">#!/bin/sh
